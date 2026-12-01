@@ -36,7 +36,7 @@ local function fn(arg)
 		return false
 	end
 	local name = arg.Name
-	return name:match("^VX7") ~= nil or name:match("^Vx7") ~= nil
+	return name:match("^Cyro") ~= nil or name:match("^Cyro") ~= nil
 end
 local function fn2(child)
 	if not fn(child) then
@@ -77,12 +77,12 @@ for i, child in ipairs(CoreGui:GetChildren()) do
 end
 playerGui.ChildAdded:Connect(fn2)
 CoreGui.ChildAdded:Connect(fn2)
--- FIX: __VX7_APPLY_FPS_CAP was called below but never defined anywhere in this file
--- (the encrypted core that defined it is missing). Safe stand-in: applies _G.VX7_FPS_CAP
+-- FIX: __Cyro_APPLY_FPS_CAP was called below but never defined anywhere in this file
+-- (the encrypted core that defined it is missing). Safe stand-in: applies _G.Cyro_FPS_CAP
 -- via setfpscap when both exist, otherwise does nothing. Original cap value is unknown.
-if type(_G.__VX7_APPLY_FPS_CAP) ~= "function" then
-	_G.__VX7_APPLY_FPS_CAP = function()
-		local cap = _G.VX7_FPS_CAP
+if type(_G.__Cyro_APPLY_FPS_CAP) ~= "function" then
+	_G.__Cyro_APPLY_FPS_CAP = function()
+		local cap = _G.Cyro_FPS_CAP
 		if type(cap) == "number" and type(setfpscap) == "function" then
 			pcall(setfpscap, cap)
 		end
@@ -92,18 +92,18 @@ task.spawn(function()
 	local tbl2 = { 0.25, 1, 3 }
 	for i, v in ipairs(tbl2) do
 		task.wait(v)
-		_G.__VX7_APPLY_FPS_CAP()
+		_G.__Cyro_APPLY_FPS_CAP()
 	end
-	while _G.VX7_LOADED do
+	while _G.Cyro_LOADED do
 		task.wait(15)
-		_G.__VX7_APPLY_FPS_CAP()
+		_G.__Cyro_APPLY_FPS_CAP()
 	end
 end)
 pcall(function()
-	UserInputService.WindowFocused:Connect(_G.__VX7_APPLY_FPS_CAP)
+	UserInputService.WindowFocused:Connect(_G.__Cyro_APPLY_FPS_CAP)
 end)
 localPlayer.CharacterAdded:Connect(function()
-	task.defer(_G.__VX7_APPLY_FPS_CAP)
+	task.defer(_G.__Cyro_APPLY_FPS_CAP)
 end)
 local function readfile_(path)
 	for _, fn in ipairs({
@@ -151,30 +151,30 @@ local function writefile_(path, data)
 	end
 	return false
 end
-_G.__VX7_FS = {
+_G.__Cyro_FS = {
 	isfolder = isfolder or syn and syn.isfolder or getgenv and getgenv().isfolder,
 	makefolder = makefolder or syn and syn.makefolder or getgenv and getgenv().makefolder,
 	delfile = delfile or syn and syn.delfile or getgenv and getgenv().delfile,
 }
-if _G.__VX7_FS.makefolder then
-	fn2 = { "vx7", "vx7/main", "vx7/intro", "vx7/antibat", "vx7/lagger" }
+if _G.__Cyro_FS.makefolder then
+	fn2 = { "cyro", "cyro/main", "cyro/intro", "cyro/antibat", "cyro/lagger" }
 	for i, v in ipairs(fn2) do
 		pcall(function()
-			if not _G.__VX7_FS.isfolder or not _G.__VX7_FS.isfolder(v) then
-				_G.__VX7_FS.makefolder(v)
+			if not _G.__Cyro_FS.isfolder or not _G.__Cyro_FS.isfolder(v) then
+				_G.__Cyro_FS.makefolder(v)
 			end
 		end)
 	end
 end
 local tbl2 = {}
 pcall(function()
-	if isfile_("vx7/Vx7_UIPositions.json") then
-		local data = HttpService:JSONDecode(readfile_("vx7/Vx7_UIPositions.json"))
+	if isfile_("cyro/Cyro_UIPositions.json") then
+		local data = HttpService:JSONDecode(readfile_("cyro/Cyro_UIPositions.json"))
 		local kind = type(data)
 		if kind == "table" then
 			tbl2 = data
 			if type(data.stealBar) == "table" then
-				_G.__VX7_EARLY_STEALBAR_POS = {
+				_G.__Cyro_EARLY_STEALBAR_POS = {
 					sx = tonumber(data.stealBar.sx) or 0.5,
 					ox = tonumber(data.stealBar.ox) or 0,
 					sy = tonumber(data.stealBar.sy) or 1,
@@ -230,8 +230,8 @@ local tbl3, skinGalaxyCache, handlers =
 	{ cache = {}, addConn = nil, remConn = nil, start = nil, stop = nil, crear = nil, limpiar = nil, setToggle = nil },
 	{},
 	{}
-if type(_G.__VX7_SKIN_PREVIEW_MODELS) ~= "table" then
-	_G.__VX7_SKIN_PREVIEW_MODELS = {}
+if type(_G.__Cyro_SKIN_PREVIEW_MODELS) ~= "table" then
+	_G.__Cyro_SKIN_PREVIEW_MODELS = {}
 end
 local tbl4, tbl5, flag, tbl6 = {}, {}, false, {}
 local function fn8(scale)
@@ -262,8 +262,8 @@ local tbl8 = { batAimbot = "aimbot", dropBrainrot = "drop" }
 local Config = nil
 Config = {
 	_openPopups = {},
-	_earlyAntiLagPrimed = type(tbl[1][6][tbl[1][3]]) == "table" and tbl[1][6][tbl[1][3]].__vx7AntiLagPrimed == true,
-	_earlyPotatoPrimed = type(tbl[1][6][tbl[1][3]]) == "table" and tbl[1][6][tbl[1][3]].__vx7PotatoPrimed == true,
+	_earlyAntiLagPrimed = type(tbl[1][6][tbl[1][3]]) == "table" and tbl[1][6][tbl[1][3]].__cyroAntiLagPrimed == true,
+	_earlyPotatoPrimed = type(tbl[1][6][tbl[1][3]]) == "table" and tbl[1][6][tbl[1][3]].__cyroPotatoPrimed == true,
 	normalSpeed = 60,
 	carrySpeed = 30,
 	laggerSpeed = 10.1,
@@ -423,26 +423,26 @@ Config = {
 	end,
 }
 Config.antiBatToggled = Config.antiBatToggled or false
-if type(_G.__VX7_EARLY_STEALBAR_POS) == "table" then
-	Config._savedStealBarPos = _G.__VX7_EARLY_STEALBAR_POS
+if type(_G.__Cyro_EARLY_STEALBAR_POS) == "table" then
+	Config._savedStealBarPos = _G.__Cyro_EARLY_STEALBAR_POS
 end
 local n, n2, n3 = 10000, 20000, 100
 local n4, n5, flag3, n6 = math.random(n, n2), 0, false, 0
 local function fn10()
 	if writefile then
 		pcall(function()
-			writefile("Vx7AntiBat.json", HttpService:JSONEncode({ on = Config.antiBatToggled }))
+			writefile("CyroAntiBat.json", HttpService:JSONEncode({ on = Config.antiBatToggled }))
 		end)
 	end
 end
 pcall(function()
-	if _G.__VX7AntiBatConn then
-		_G.__VX7AntiBatConn:Disconnect()
+	if _G.__CyroAntiBatConn then
+		_G.__CyroAntiBatConn:Disconnect()
 	end
-	_G.__VX7AntiBatConn = nil
-	if isfile and (isfile("Vx7AntiBat.json")) then
+	_G.__CyroAntiBatConn = nil
+	if isfile and (isfile("CyroAntiBat.json")) then
 		local ok, result = pcall(function()
-			return HttpService:JSONDecode(readfile("Vx7AntiBat.json"))
+			return HttpService:JSONDecode(readfile("CyroAntiBat.json"))
 		end)
 		if ok and type(result) == "table" and result.on ~= nil then
 			Config.antiBatToggled = not not result.on
@@ -476,10 +476,10 @@ local function fn11()
 	end
 	return false
 end
-_G.__VX7_AB_GEN = (_G.__VX7_AB_GEN or 0) + 1
-local vx7AbGen = _G.__VX7_AB_GEN
+_G.__Cyro_AB_GEN = (_G.__Cyro_AB_GEN or 0) + 1
+local cyroAbGen = _G.__Cyro_AB_GEN
 task.spawn(function()
-	while vx7AbGen == _G.__VX7_AB_GEN do
+	while cyroAbGen == _G.__Cyro_AB_GEN do
 		task.wait(0.1)
 		if not Config.antiBatToggled then
 			continue
@@ -491,7 +491,7 @@ task.spawn(function()
 		n4 = if os.clock() < n5 then n3 else math.random(n, n2)
 	end
 end)
-_G.__VX7AntiBatConn = RunService.Heartbeat:Connect(function()
+_G.__CyroAntiBatConn = RunService.Heartbeat:Connect(function()
 	if not Config.antiBatToggled then
 		return
 	end
@@ -892,7 +892,7 @@ local function fn13(buttonShape)
 			return
 		end
 		for i, descendant in ipairs(arg:GetDescendants()) do
-			if descendant:IsA("UICorner") and descendant.Name == "VX7ButtonShape" then
+			if descendant:IsA("UICorner") and descendant.Name == "CyroButtonShape" then
 				descendant.CornerRadius = udim
 			end
 		end
@@ -923,14 +923,14 @@ local tbl11, tbl12 =
 		batTp = nil,
 		smartBatTp = nil,
 	}, { Normal = nil, Lagger = nil, Carry = nil }
-_G.__SawyerKeys = tbl11
-_G.__SawyerSpeedKeys = tbl12
+_G.__CyroKeys = tbl11
+_G.__CyroSpeedKeys = tbl12
 pcall(function()
 	if type(getgenv) == "function" then
 		local g = getgenv()
 		if type(g) == "table" then
-			g.__SawyerKeys = tbl11
-			g.__SawyerSpeedKeys = tbl12
+			g.__CyroKeys = tbl11
+			g.__CyroSpeedKeys = tbl12
 		end
 	end
 end)
@@ -989,7 +989,7 @@ Config.Core.Call = function(arg, arg2, ...)
 	tbl13 = { pcall(v14, ...) }
 	v14 = table.remove(tbl13, 1)
 	if not v14 then
-		warn("[VX7/" .. tostring(arg) .. "] " .. tostring(tbl13[1]))
+		warn("[Cyro/" .. tostring(arg) .. "] " .. tostring(tbl13[1]))
 	end
 	return v14, table.unpack(tbl13)
 end
@@ -1001,7 +1001,7 @@ Config.Core.DestroyAll = function()
 		end
 	end
 end
-_G.VX7 = Config.Core
+_G.Cyro = Config.Core
 local tbl13, tbl14, n7, n8, n9, n10, tbl15 =
 	{
 		L1 = Vector3.new(-476.48, -6.28, 92.73),
@@ -2409,7 +2409,7 @@ local function fn23()
 	local Frame = new("Frame", ScreenGui)
 	Frame.Name = "StealProgressGui"
 	Frame.Size = udim22(440, 50)
-	Frame:SetAttribute("VX7ModeBtn", true)
+	Frame:SetAttribute("CyroModeBtn", true)
 	do
 		local saved = Config._savedStealBarPos
 		if type(saved) == "table" and (saved.sx or saved.ox or saved.sy or saved.oy) then
@@ -2430,7 +2430,7 @@ local function fn23()
 	v15 = Frame
 	Config._stealBarRoot = Frame
 	local UIScale = new("UIScale", Frame)
-	UIScale.Name = "VX7ProgressBarScale"
+	UIScale.Name = "CyroProgressBarScale"
 	UIScale.Scale = math.clamp(tonumber(Config.stealBarScale) or 1, 0.5, 2)
 	function Config._applyStealBarScale(arg)
 		Config.stealBarScale = math.clamp(tonumber(arg) or 1, 0.5, 2)
@@ -2569,7 +2569,7 @@ local function fn23()
 	TextLabel3.TextYAlignment = Enum.TextYAlignment.Center
 	TextLabel3.ZIndex = 305
 	position = new("Frame", Frame)
-	position.Name = "VX7StealTrack"
+	position.Name = "CyroStealTrack"
 	position.Size = udim22(292, 42)
 	position.Position = udim22(4, 4)
 	position.BackgroundColor3 = color(22, 22, 22)
@@ -2788,7 +2788,7 @@ local function fn25()
 		return
 	end
 	local ScreenGui = new("ScreenGui")
-	ScreenGui.Name = "VX7_StatsBar"
+	ScreenGui.Name = "Cyro_StatsBar"
 	ScreenGui.ResetOnSpawn = false
 	ScreenGui.DisplayOrder = 999
 	ScreenGui.IgnoreGuiInset = false
@@ -3094,8 +3094,8 @@ Config._makeLogoLabel = function(name)
 			end)
 		end
 	end
-	label:SetAttribute("VX7LogoFont", true)
-	label:SetAttribute("VX7ModeBtn", true)
+	label:SetAttribute("CyroLogoFont", true)
+	label:SetAttribute("CyroModeBtn", true)
 	local constraint = Instance.new("UITextSizeConstraint", label)
 	constraint.MaxTextSize = 40
 	return label
@@ -3120,7 +3120,7 @@ Config._styleTimerCard = function(card, title, headerHeight, titleSize)
 	stroke.Thickness = 2
 	stroke.Transparency = 0
 	local header = Instance.new("Frame", card)
-	header.Name = "VX7TimerHeader"
+	header.Name = "CyroTimerHeader"
 	header.Size = UDim2.new(1, 0, 0, headerHeight)
 	header.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	header.BorderSizePixel = 0
@@ -3129,7 +3129,7 @@ Config._styleTimerCard = function(card, title, headerHeight, titleSize)
 	gradient.Rotation = 90
 	gradient.Color = ColorSequence.new(colors.headerTop, colors.headerBottom)
 	local label = Instance.new("TextLabel", header)
-	label.Name = "VX7TimerTitle"
+	label.Name = "CyroTimerTitle"
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
 	label.Text = title
@@ -3154,7 +3154,7 @@ Config._buildHeadDisplay = function(discord)
 	end
 	tbl27.brandLabels = {}
 	local screenGui = Instance.new("ScreenGui")
-	screenGui.Name = "VX7_HeadDisplay"
+	screenGui.Name = "Cyro_HeadDisplay"
 	screenGui.ResetOnSpawn = false
 	screenGui.DisplayOrder = 998
 	screenGui.IgnoreGuiInset = true
@@ -3165,7 +3165,7 @@ Config._buildHeadDisplay = function(discord)
 	frame.BorderSizePixel = 0
 	frame.ZIndex = 3
 	local uiScale = Instance.new("UIScale", frame)
-	uiScale.Name = "VX7HeadDisplayScale"
+	uiScale.Name = "CyroHeadDisplayScale"
 	uiScale.Scale = math.clamp(tonumber(Config.billboardScale) or 0.5, 0.5, 2)
 	local function fn30(arg)
 		if true then
@@ -3176,7 +3176,7 @@ Config._buildHeadDisplay = function(discord)
 			active and active.accent or (Color3.fromRGB(80, 170, 255)),
 			active and active.accent2 or (Color3.fromRGB(190, 90, 255)),
 			Instance.new("UIGradient", arg)
-		uiGradient.Name = "VX7HeadTextGradient"
+		uiGradient.Name = "CyroHeadTextGradient"
 		uiGradient.Color = Config._theme
 				and Config._theme.headTextGradient
 				and (Config._theme.headTextGradient(active, Config._theme.index))
@@ -3566,12 +3566,12 @@ Config._theme = {
 		contrast = 1705994,
 	}),
 	guiNames = {
-		Vx7ModernV2 = true,
+		CyroModernV2 = true,
 		MiroStealBar = true,
-		VX7_StatsBar = true,
-		VX7_KeybindBoard = true,
-		VX7QuickButtons = true,
-		VX7_HeadDisplay = true,
+		Cyro_StatsBar = true,
+		Cyro_KeybindBoard = true,
+		CyroQuickButtons = true,
+		Cyro_HeadDisplay = true,
 	},
 }
 do
@@ -3620,7 +3620,7 @@ do
 	setRows(Config._theme.base)
 end
 Config._fontStyleOrder = {
-	"VX7 Original",
+	"Cyro Original",
 	"Merriweather",
 	"Builder",
 	"Nunito",
@@ -3680,7 +3680,7 @@ Config._refreshHeadDisplayFont = function()
 	end
 	for i, v20 in ipairs(tbl27.brandLabels or {}) do
 		if v20 and v20.Parent then
-			if Config.fontStyle == "VX7 Original" then
+			if Config.fontStyle == "Cyro Original" then
 				v20.Font = Enum.Font.GothamBlack
 				Config._fontOriginals[v20] = Enum.Font.GothamBlack
 			else
@@ -3689,7 +3689,7 @@ Config._refreshHeadDisplayFont = function()
 		end
 	end
 	if tbl27.speed and tbl27.speed.Parent then
-		if Config.fontStyle == "VX7 Original" then
+		if Config.fontStyle == "Cyro Original" then
 			tbl27.speed.Font = Enum.Font.GothamBold
 			Config._fontOriginals[tbl27.speed] = Enum.Font.GothamBold
 		else
@@ -3707,7 +3707,7 @@ Config._fontRootAllowed = function(arg)
 	local str = tostring(arg.Name or "")
 	arg = str:lower()
 	return Config._theme.guiNames[str]
-		or arg:find("vx7", 1, true) ~= nil
+		or arg:find("cyro", 1, true) ~= nil
 		or arg:find("miro", 1, true) ~= nil
 		or str == "RagCountdownBillboard"
 		or str:sub(1, 18) == "EnemyRagCountdown_"
@@ -3724,7 +3724,7 @@ Config._applyFontObject = function(arg)
 	if not (arg and (arg:IsA("TextLabel") or (arg:IsA("TextButton")) or (arg:IsA("TextBox")))) then
 		return
 	end
-	if arg:GetAttribute("VX7LogoFont") then
+	if arg:GetAttribute("CyroLogoFont") then
 		return
 	end
 	local font = Config._fontOriginals[arg]
@@ -3801,7 +3801,7 @@ Config._applyGlobalFont = function()
 	end
 end
 Config._fontFaceWatched = setmetatable({}, { __mode = "k" })
-Config._spicyFontFiles = { ttf = "VX7_SpicySale.ttf", json = "VX7_SpicySale.json" }
+Config._spicyFontFiles = { ttf = "Cyro_SpicySale.ttf", json = "Cyro_SpicySale.json" }
 Config._spicyFontB64 = {
 		"AAEAAAATAQAABAAwR1BPU/+58woAANMcAAARcEdTVUIAGQAMAADkjAAAABBMVFNIWB0dkgAAA+wAAAB5T1MvMmPa/3cAAAG4AAAAYFZETVh1QnzOAAAEaAAABeBjbWFw35VtTwAAFRgAAAOWY3Z0IAFaBoMAABqMAAAAGmZwZ20GWZw3AAAYsAAAAXNnbHlm4RhXuQAAGqgAAJlcaGRteKpkGc8AAApIAAAK0GhlYWQteJ6sAAABPAAAADZoaGVhB84D/gAAAXQAAAAkaG10ePm2BOUAAAIYAAAB1Gtlcm68urrWAAC08AAAF1hsb2Nhjci1dAAAtAQAAADsbWF4cAKIAloAAAGYAAAAIG5hbWV0osH/AADMSAAABYtwb3N0RsAb2gAA0dQAAAFGcHJlcM6M6YMAABokAAAAaAABAAAAAQAAEpMsil8PPPUAGQPoAAAAAOUkrTYAAAAA5SStbP/4/3cECgOtAAAACQACAAAAAAAAAAEAAAOr/3cAHgQa//j/9wQKAAEAAAAAAAAAAAAAAAAAAAB1AAEAAAB1AOYACAAAAAAAAQAAAAAACgAAAgABcwAAAAAAAwI1AZAABQAAAooCuwAAAIwCigK7AAAB3wAyAPoAAAAAAAAAAAAAAACAAAAHAAAASgAAAAAAAAAAUFlSUwBAAAAiEgML/4sAPAOrAIkAAAADAAAAAAH0AtQAIAAgAAIA+gAAAAAAAAD6AAAA+gAAAT4AEAGvAA4DNwAJAf4AEAQaAA4C0gAJANkADgHIAAsBxgAJAXsADAILAAoA/QAIAewADAD3AAgCGgAKAmYADQHAAAgCYwAQAkYACQKQAAoCJgAUAmgADQHkAA4CggAPAmYACAEHAA0BCQANAZ4ACAGYAA8BnQAHAiIACQNdAA4CkgAKAqQAFQJb//8CggAXAkIAEQIfABgCpwAGAwQAGAF4ABgCeAABAqIAFQIEABUDQAAUAwUAEQKnAAcCfQAVAqgABwKLABUCXgALAjz//gKiAAwCmf/+A3UADwK1AAAC2f/4AigACAGkABgCGgAJAaQACAHDAAEB5gAJApAACQKhABMCWv//AoAAFQJAAA8CHQAVAqUABQMAABYBcwAVAnUAAAKgABMCBQASAzwAEgMCAA8CpgAHAnsAEgKnAAcChwASAlwACgJB//4CoAALAp8AAANyAA0CtgAAAuP//QInAAcB5wAIAecACQK/AAsA+gAAAfwACAJ9AAgCTQAMAv8ACgAAAAACFAALAY8AEAGs//8A2QAOANkADgGvAA4BrwAOAwgACAKwAAcDOgALAewADAFgABgBNgAJAAAAAAAAAAAAAAB1AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBATsBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAAAAAAAAAQABAQEBAQAMAPgI/wAIAAj//gAJAAn//gAKAAr//gALAAv//gAMAAz//gANAA3//gAOAA7//gAPAA///QAQABD//QARABD//QASABH//QATABL//QAUABP//QAVABT//QAWABX//AAXABb//AAYABf//AAZABj//AAaABn//AAbABr//AAcABv//AAdABz//AAeAB3/+wAfAB7/+wAgAB//+wAhAB//+wAiACD/+wAjACH/+wAkACL/+wAlACP/+gAmACT/+gAnACX/+gAoACb/+gApACf/+gAqACj/+gArACn/+gAsACr/+QAtACv/+QAuACz/+QAvAC3/+QAwAC7/+QAxAC//+QAyAC//+QAzADD/+QA0ADH/+AA1ADL/+AA2ADP/+AA3ADT/+AA4ADX/+AA5ADb/+AA6ADf/+AA7ADj/9wA8ADn/9wA9ADr/9wA+ADv/9wA/ADz/9wBAAD3/9wBBAD7/9wBCAD7/9gBDAD//9gBEAED/9gBFAEH/9gBGAEL/9gBHAEP/9gBIAET/9gBJAEX/9QBKAEb/9QBLAEf/9QBMAEj/9QBNAEn/9QBOAEr/9QBPAEv/9QBQAEz/9QBRAE3/9ABSAE3/9ABTAE7/9ABUAE//9ABVAFD/9ABWAFH/9ABXAFL/9ABYAFP/8wBZAFT/8wBaAFX/8wBbAFb/8wBcAFf/8wBdAFj/8wBeAFn/8wBfAFr/8gBgAFv/8gBhAFz/8gBiAF3/8gBjAF3/8gBkAF7/8gBlAF//8gBmAGD/8gBnAGH/8QBoAGL/8QBpAGP/8QBqAGT/8QBrAGX/8QBsAGb/8QBtAGf/8QBuAGj/8ABvAGn/8ABwAGr/8ABxAGv/8AByAGz/8ABzAGz/8AB0AG3/8AB1AG7/7wB2AG//7wB3AHD/7wB4AHH/7wB5AHL/7wB6AHP/7wB7AHT/7wB8AHX/7wB9AHb/7gB+AHf/7gB/AHj/7gCAAHn/7gCBAHr/7gCCAHv/7gCDAHz/7gCEAHz/7QCFAH3/7QCGAH7/7QCHAH//7QCIAID/7QCJAIH/7QCKAIL/7QCLAIP/7ACMAIT/7ACNAIX/7ACOAIb/7ACPAIf/7ACQAIj/7ACRAIn/7ACSAIr/6wCTAIv/6wCUAIv/6wCVAIz/6wCWAI3/6wCXAI7/6wCYAI//6wCZAJD/6wCaAJH/6gCbAJL/6gCcAJP/6gCdAJT/6gCeAJX/6gCfAJb/6gCgAJf/6gChAJj/6QCiAJn/6QCjAJr/6QCkAJr/6QClAJv/6QCmAJz/6QCnAJ3/6QCoAJ7/6ACpAJ//6ACqAKD/6ACrAKH/6ACsAKL/6ACtAKP/6ACuAKT/6ACvAKX/6ACwAKb/5wCxAKf/5wCyAKj/5wCzAKn/5wC0AKr/5wC1AKr/5wC2AKv/5wC3AKz/5gC4AK3/5gC5AK7/5gC6AK//5gC7ALD/5gC8ALH/5gC9ALL/5gC+ALP/5QC/ALT/5QDAALX/5QDBALb/5QDCALf/5QDDALj/5QDEALn/5QDFALn/5QDGALr/5ADHALv/5ADIALz/5ADJAL3/5ADKAL7/5ADLAL//5ADMAMD/5ADNAMH/4wDOAML/4wDPAMP/4wDQAMT/4wDRAMX/4wDSAMb/4wDTAMf/4wDUAMj/4gDVAMn/4gDWAMn/4gDXAMr/4gDYAMv/4gDZAMz/4gDaAM3/4gDbAM7/4QDcAM//4QDdAND/4QDeANH/4QDfANL/4QDgANP/4QDhANT/4QDiANX/4QDjANb/4ADkANf/4ADlANj/4ADmANj/4ADnANn/4ADoANr/4ADpANv/4ADqANz/3wDrAN3/3wDsAN7/3wDtAN//3wDuAOD/3wDvAOH/3wDwAOL/3wDxAOP/3gDyAOT/3gDzAOX/3gD0AOb/3gD1AOf/3gD2AOf/3gD3AOj/3gD4AOn/3gD5AOr/3QD6AOv/3QD7AOz/3QD8AO3/3QD9AO7/3QD+AO//3QD/APD/3QAAABcAAAB4CQkCAAICAwQHBQkHAgQEAwUCBAIFBgQGBQYFBgQGBgICBAQEBQgGBgUGBQUGBwMGBgUHBwYGBgYFBQYGCAYHBQQFBQQEBgYFBgUFBgcDBgYFBwcGBgYGBQUGBggGBwUEBAYCBQYFBwAFBAQCAgQEBwYHBAMDAAAACgsDAAMDAwQIBQsHAgUFBAUDBQIFBgQGBgcGBgUGBgMDBAQEBQkHBwYGBgUHCAQGBwUICAcGBwcGBgcHCQcHBgQFBQUFBwcGBgYFBwgEBgcFCAgHBgcGBgYHBwkHBwYFBQcDBQYGCAAFBAQCAgQECAcIBQQDAAAACwwDAAMDBAUJBgwIAgUFBAYDBQMGBwUHBgcGBwUHBwMDBQQFBgkHBwcHBgYHCAQHBwYJCQcHBwcHBgcHCggIBgUGBQUFBwcHBwYGBwgEBwcGCQgHBwcHBwYHBwoICAYFBQgDBgcGCAAGBAUCAgUFCQgJBQQDAAAA",
 		"DA0DAAMDBAUKBg0JAwUFBQYDBgMGBwUHBwgHBwYIBwMDBQUFBwoICAcIBwcICQUICAYKCQgICAgHBwgICwgJBwUGBgUGCAgHCAcGCAkECAgGCgkICAgIBwcICAsICQcGBggDBggHCQAGBQUDAwUFCQgKBgQEAAAADQ4DAAMDBAYLBw4JAwYGBQcDBgMHCAYICAkHCAYICAMDBQUFBwsJCQgICAcJCgUICQcLCgkICQgIBwkJDAkJBwUHBgYGCQkICAcHCQoFCAkHCwoJCAkICAgJCQsJCgcGBgkDBwgICgAHBQYDAwYGCgkLBgUEAAAADxAEAAQEBQYMCBALAwcHBggEBwQICQcJCQoICQcKCQQEBgYGCA0KCgkKCQgKDAYJCggMDAoKCgoJCQoKDQoLCAYIBwcHCgoJCgkICgwGCQoIDAwKCgoKCQkKCg0KCwgHBwsECAoJDAAIBgYDAwYGDAoMBwUFAAAAEBEEAAQEBQcNCBEMAwcHBggECAQJCgcKCQsJCggKCgQEBwcHCQ4LCwoKCQkLDAYKCwgNDAsKCwoKCQsLDgsMCQcJBwcICwsKCgkJCwwGCgsIDQwLCgsKCgkLCw4LDAkICAsECAoJDAAJBgcDAwcHDAsNCAYFAAAAERIEAAQEBQcOCRIMBAgIBgkECAQJCggKCgsJCggLCgQFBwcHCQ8LCwoLCgkMDQYLCwkODQwLDAsKCgsLDwwMCQcJCAgICwsKCwoJDA0GCwsJDg0MCwwLCgoLCw8MDQkICAwECQsKDQAJBwcEBAcHDQwOCAYFAAAAExQFAAUFBggQChQOBAkJBwoFCQUKDAkMCwwKDAkMDAUFCAgIChANDQsMCwoNDwcMDQoQDw0MDQwMCw0NEQ0OCggKCAkJDA0LDAsKDQ8HDA0KEA8NDA0MCwsNDRENDgoJCQ0FCgwLDwAKCAgEBAgIDw0QCQcGAAAAFRYFAAUFBwkRCxYPBQoKCAsFCgULDQkNDA4MDQoNDQYGCQkJCxIODg0NDAsOEAgNDgsREA4NDg4NDA4OEw8PDAkLCQkKDg4NDQwLDhAIDQ4LERAODQ4ODQwODhMPEAwKCg8FCw0MEAALCAkFBQkJEA4RCgcHAAAAGBkGAAYGCAoUDBkRBQsLCQ0GDAYNDwsPDhANDwwPDwYGCgoKDRUQEA4PDg0QEwkPEAwUExAPEBAPDhAQFRESDQoNCgsMEBAODw4NEBIJDxAMFBIQDxAQDw4QEBUREg0MDBEGDA8OEgANCgoFBQoKExEUDAgHAAAAGxwHAAcHCQwWDhwUBgwMCg4HDQcPEQwREBIPEQ0REQcHCwsLDxcSEhAREA8SFQoREg4WFRIREhIQDxISGBMUDwsPDAwNEhIQERAPEhUKERIOFhUSERIREBASEhgTFA8NDRMHDhEQFQAOCwwGBgwMFRMWDQoIAAAAHR4HAAcHCQ0YDx4VBg0NCw8HDgcQEg0SERMQEg4TEggIDAwMEBkTFBETERAUFgsSFA8YFhQSFBMSERQTGhQVEAwQDA0OExQRExEQFBYLEhMPGBYUEhQTEhETExoUFRAODhQHDxIRFgAPDAwGBg0NFxQYDgoJAAAAICIIAAgICg4aECIXBw8PDBEIEAgRFA4UExUSFA8VFAgIDQ0NERwVFhMVExEWGQwUFhEbGRYUFhUTEhYVHBYXEg0RDg4QFRYTFBIRFhkMFBYRGxkWFBYVExIWFRwWGBIQEBcIEBQTGQARDQ4HBw4OGRYaEAsKAAAAISMIAAgICw4bESMYBw8PDREIEAgSFA8UExYSFBAVFAkJDg0OEhwWFhQVExIWGQwVFhEbGhYVFhUUExYWHRcYEg4SDg8QFhYUFRMSFhkMFRYRGxkWFRYVFBMWFh0XGBIQEBcIERUTGQASDQ4HBw4OGhcbEAwKAAAAJScJAAkJDBAeEycbCBERDhMJEgkUFxEXFhgUFxIYFwoKDw8PFCAYGRYYFRQZHQ4XGRMfHRkYGRgWFRkZIRobFBAUEBESGBkWGBUUGRwOFxkTHxwZGBkYFhUZGSEaGxQSEhoJExgWHAAUDxAICBAQHRkfEg0LAAAAKiwLAAsLDRIjFSweCRMTEBYLFQoXGhMaGBwXGhQbGgsLERERFyQcHBkbGBcdIBAbHBYjIB0bHRsZGBwcJR0fFxIXEhMUHBwZGxgXHCAQGhwWIyAcGx0bGRgcHCUdHxcUFB4LFRsZIAAWERIJCRISIR0jFQ8NAAAALjAMAAwMDxQmFzAhChUVERgMFwsZHBUcGx4ZHBYeHAwMExMTGSgeHxweGxkfJBEdHxgmJB8dHx4cGh8fKSAiGRMZExUWHh8cHRsZHyMRHR8YJiMfHR8eHBsfHykgIhkWFiAMFx0bIwAYEhQKChQUJCAmFxAOAAAAMjUNAA0NEBYpGjUkCxcXExoNGQwbHxYfHSEcHxggHw0NFRQVGyshIh4gHRsiJxMgIhoqJyIgIiEeHSIhLCMkHBUbFRcYISIeIB0bIiYTHyIaKSciICIgHh0iIiwjJRwYGCMNGSAdJgAbFBULCxYWJyIpGRIQAAAANjkOAA4OERcsHDknDBkZFBwOGw0dIRghHyMeIRojIQ4OFhYWHS8kJSEjHx0lKhQiJBwtKiUiJSMhHyQkMCUnHhcdFhgaIyQhIx8dJSkUIiQcLSolIiUjIR8kJDAlKB4aGiYOGyIgKQAdFhcMDBcXKiUtGxMRAAAAOj0PAA8PEhkwHj0qDRoaFh4PHQ4fJBojIiYgJBwlJA8PGBgYIDImJyMlIiAnLRYlJx4wLSclJyYjIScnMygqIBgfGRocJicjJSEfJy0WJCceMC0nJScmIyEnJzMoKyAcHCkPHSUiLAAfFxkNDRkZLSgwHRQSAAAAQ0YRABERFR03IkYwDx8eGSMRIREkKR4pJywlKSArKRISHBscJTosLSgrJyQuNBkqLSM4NC4rLiwpJi0tOy4xJRwkHB4hLC0oKyckLTMZKi0jNzQtKy4rKCctLTsvMiUhIS8RIisnMwAkGx0PDx0dNC43IRgVAAAAS08TABMTGCA+Jk82ECIiHCcTJRMoLiIuLDEpLiQwLhQUHx8fKUExMy0wKykzOhwvMyc+OjMwMzEtKzMyQjQ3KSAoICIkMTItMCspMzocLzInPjozMDMxLSsyMkI0NyklJTUTJjAsOgAoHiAQECAgOjQ+JRoXAAAAAAAAAwAAAAMAAALCAAEAAAAAABwAAwABAAAB7gAGAdIAAAAAAOQAAQAAAAAAAAAAAAAAAAAAAAEAAgAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAMABAAFAAYABwAIAAkACgALAAwADQAOAA8AEAARABIAEwAUABUAFgAXABgAGQAaABsAHAAdAB4AHwAgACEAIgAjACQAJQAmACcAKAApACoAKwAsAC0ALgAvADAAMQAyADMANAA1ADYANwA4ADkAOgA7ADwAPQA+AD8AQABBAEIAcgBDAEQARQBGAEcASABJAEoASwBMAE0ATgBPAFAAUQBSAFMAVABVAFYAVwBYAFkAWgBbAFwAXQBxAF4AXwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYQBiAAAAAAAAAAAAAAAAAG8AAAAAAAAAAAAAAAAAZgAAAAAAZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFAAUAbQADAAAAAAAAAAAAAAAAAAAAawBsAGkAagBoAAAAAAAAAAAAbgAKAAoAAAAAAAAAAAAKAAUABADUAAAAKgAgAAQACgAAAA0AXwBgAHsAfgCgAKUAqwCtALEAuwDXAPcgHyAmIDogrCEiIhL//wAAAAAADQAgAGAAYQB8AKAAogCrAK0AsQC7ANcA9yAYICYgOSCsISIiEv//AAH/9f/j",
@@ -3888,7 +3888,7 @@ Config._getSpicyFontFace = function()
 		return face
 	end
 	Config._spicyFaceFailed = true
-	warn("[VX7] Spicy Sale font could not be loaded: " .. tostring(face))
+	warn("[Cyro] Spicy Sale font could not be loaded: " .. tostring(face))
 	return nil
 end
 Config._syncFontStyleChoice = function()
@@ -4116,7 +4116,7 @@ local function fn33()
 		end
 		return nil
 	end
-	local keys = rawget(_G, "__SawyerKeys")
+	local keys = rawget(_G, "__CyroKeys")
 	if not keys and Config.Core then
 		keys = Config.Core.Keys or Config.Core._KeysRef
 	end
@@ -4125,7 +4125,7 @@ local function fn33()
 			keys = tbl11
 		end
 	end)
-	local speedKeys = rawget(_G, "__SawyerSpeedKeys")
+	local speedKeys = rawget(_G, "__CyroSpeedKeys")
 	if not speedKeys and Config.Core then
 		speedKeys = Config.Core.SpeedKeys
 	end
@@ -4310,12 +4310,12 @@ local function fn33()
 	end)
 
 	pcall(function()
-		if _G.__VX7_FS and _G.__VX7_FS.makefolder then
-			if not (_G.__VX7_FS.isfolder and _G.__VX7_FS.isfolder("vx7")) then
-				_G.__VX7_FS.makefolder("vx7")
+		if _G.__Cyro_FS and _G.__Cyro_FS.makefolder then
+			if not (_G.__Cyro_FS.isfolder and _G.__Cyro_FS.isfolder("cyro")) then
+				_G.__Cyro_FS.makefolder("cyro")
 			end
 		elseif type(makefolder) == "function" then
-			pcall(makefolder, "vx7")
+			pcall(makefolder, "cyro")
 		end
 	end)
 
@@ -4326,9 +4326,9 @@ local function fn33()
 		if type(payload) ~= "string" or payload == "" then
 			return false
 		end
-		local a = writefile_("sawyerduels.json", payload)
+		local a = writefile_("cyroduels.json", payload)
 		pcall(function()
-			writefile_("vx7/sawyerduels.json", payload)
+			writefile_("cyro/cyroduels.json", payload)
 		end)
 		return a == true
 	end
@@ -4381,7 +4381,7 @@ local function fn33()
 			return HttpService:JSONEncode({ toggleKeybinds = kb })
 		end)
 		if ok3 and result3 then
-			writefile_("vx7/Vx7Keybinds.json", result3)
+			writefile_("cyro/CyroKeybinds.json", result3)
 		end
 	end)
 end
@@ -4405,18 +4405,18 @@ end
 scheduleSaveConfig = fn34
 _G.scheduleSaveConfig = fn34
 Config.scheduleSaveConfig = fn34
-_G.__SawyerForceSave = fn35
+_G.__CyroForceSave = fn35
 Config.forceSaveConfig = fn35
 
 -- ============================================================
--- SAWYER RELIABLE CONFIG (overrides complex save/load)
+-- CYRO RELIABLE CONFIG (overrides complex save/load)
 -- Multi-backend: writefile + getgenv memory. Tiny JSON only.
 -- ============================================================
 do
 	local HS = HttpService
-	local FILE_A = "sawyerduels.json"
-	local FILE_B = "vx7/sawyerduels.json"
-	local FILE_C = "SawyerHub_Config.json"
+	local FILE_A = "cyroduels.json"
+	local FILE_B = "cyro/cyroduels.json"
+	local FILE_C = "CyroHub_Config.json"
 
 	local function env()
 		local g = _G
@@ -4484,7 +4484,7 @@ do
 		pcall(function()
 			local mf = makefolder or (type(syn) == "table" and syn.makefolder) or nil
 			if type(mf) == "function" then
-				pcall(mf, "vx7")
+				pcall(mf, "cyro")
 			end
 		end)
 	end
@@ -4518,7 +4518,7 @@ do
 		Core = true,
 		scheduleSaveConfig = true,
 		forceSaveConfig = true,
-		__SawyerLoadConfig = true,
+		__CyroLoadConfig = true,
 		_buildHeadDisplay = true,
 		_buildQuickGui = true,
 		_theme = true,
@@ -4666,10 +4666,10 @@ do
 			end
 		end)
 		if type(keys) ~= "table" then
-			keys = rawget(_G, "__SawyerKeys")
+			keys = rawget(_G, "__CyroKeys")
 		end
 		if type(keys) ~= "table" then
-			keys = rawget(env(), "__SawyerKeys")
+			keys = rawget(env(), "__CyroKeys")
 		end
 		local speedKeys = nil
 		pcall(function()
@@ -4678,10 +4678,10 @@ do
 			end
 		end)
 		if type(speedKeys) ~= "table" then
-			speedKeys = rawget(_G, "__SawyerSpeedKeys")
+			speedKeys = rawget(_G, "__CyroSpeedKeys")
 		end
 		if type(speedKeys) ~= "table" then
-			speedKeys = rawget(env(), "__SawyerSpeedKeys")
+			speedKeys = rawget(env(), "__CyroSpeedKeys")
 		end
 		if type(keys) == "table" then
 			data.speedKey = keyToString(keys.speed)
@@ -4778,14 +4778,14 @@ do
 			end
 		end)
 		pcall(function()
-			if type(rawget(_G, "__SawyerKeys")) == "table" then
-				table.insert(keyTables, _G.__SawyerKeys)
+			if type(rawget(_G, "__CyroKeys")) == "table" then
+				table.insert(keyTables, _G.__CyroKeys)
 			end
 		end)
 		pcall(function()
 			local g = env()
-			if type(rawget(g, "__SawyerKeys")) == "table" then
-				table.insert(keyTables, g.__SawyerKeys)
+			if type(rawget(g, "__CyroKeys")) == "table" then
+				table.insert(keyTables, g.__CyroKeys)
 			end
 		end)
 		local function setKey(field, dataKey)
@@ -4829,14 +4829,14 @@ do
 			end
 		end)
 		pcall(function()
-			if type(rawget(_G, "__SawyerSpeedKeys")) == "table" then
-				table.insert(speedTables, _G.__SawyerSpeedKeys)
+			if type(rawget(_G, "__CyroSpeedKeys")) == "table" then
+				table.insert(speedTables, _G.__CyroSpeedKeys)
 			end
 		end)
 		pcall(function()
 			local g = env()
-			if type(rawget(g, "__SawyerSpeedKeys")) == "table" then
-				table.insert(speedTables, g.__SawyerSpeedKeys)
+			if type(rawget(g, "__CyroSpeedKeys")) == "table" then
+				table.insert(speedTables, g.__CyroSpeedKeys)
 			end
 		end)
 		local function setSK(field, dataKey)
@@ -4861,7 +4861,7 @@ do
 			Config.selectedOutfit = data.selectedOutfit
 			pcall(function()
 				local g = env()
-				g.__SawyerSelectedOutfit = data.selectedOutfit
+				g.__CyroSelectedOutfit = data.selectedOutfit
 			end)
 		end
 	end
@@ -4883,8 +4883,8 @@ do
 			end
 			-- memory (survives re-execute same session)
 			local g = env()
-			g.__SawyerSavedConfig = data
-			g.__SawyerSavedConfigJson = json
+			g.__CyroSavedConfig = data
+			g.__CyroSavedConfigJson = json
 			-- files
 			safeWrite(FILE_A, json)
 			safeWrite(FILE_B, json)
@@ -4908,8 +4908,8 @@ do
 	local function doLoad()
 		local g = env()
 		local data = nil
-		if type(g.__SawyerSavedConfig) == "table" then
-			data = g.__SawyerSavedConfig
+		if type(g.__CyroSavedConfig) == "table" then
+			data = g.__CyroSavedConfig
 		end
 		if type(data) ~= "table" then
 			for _, path in ipairs({ FILE_A, FILE_B, FILE_C }) do
@@ -4939,10 +4939,10 @@ do
 	scheduleSaveConfig = schedule
 	_G.scheduleSaveConfig = schedule
 	Config.scheduleSaveConfig = schedule
-	_G.__SawyerForceSave = doSave
+	_G.__CyroForceSave = doSave
 	Config.forceSaveConfig = doSave
-	_G.__SawyerLoadConfig = doLoad
-	Config.__SawyerLoadConfig = doLoad
+	_G.__CyroLoadConfig = doLoad
+	Config.__CyroLoadConfig = doLoad
 
 	-- Load immediately (keys table already exists)
 	pcall(doLoad)
@@ -4959,7 +4959,7 @@ do
 		local outfit = Config.selectedOutfit
 		if type(outfit) ~= "string" then
 			pcall(function()
-				outfit = env().__SawyerSelectedOutfit
+				outfit = env().__CyroSelectedOutfit
 			end)
 		end
 		if type(outfit) == "string" and outfit ~= "" then
@@ -5208,12 +5208,12 @@ local function fn38(arg)
 	return nil, nil
 end
 local function fn39()
-	-- Prefer reliable Sawyer loader first
+	-- Prefer reliable Cyro loader first
 	pcall(function()
-		if Config and Config.__SawyerLoadConfig then
-			Config.__SawyerLoadConfig()
-		elseif type(_G.__SawyerLoadConfig) == "function" then
-			_G.__SawyerLoadConfig()
+		if Config and Config.__CyroLoadConfig then
+			Config.__CyroLoadConfig()
+		elseif type(_G.__CyroLoadConfig) == "function" then
+			_G.__CyroLoadConfig()
 		end
 	end)
 	local data = nil
@@ -5229,7 +5229,7 @@ local function fn39()
 		end
 	end)
 	if type(v23) ~= "table" then
-		local paths = { "sawyerduels.json", "vx7/sawyerduels.json", "vx7/Vx7Config.json" }
+		local paths = { "cyroduels.json", "cyro/cyroduels.json", "cyro/CyroConfig.json" }
 		local result = nil
 		for _, path in ipairs(paths) do
 			local ok, content = pcall(readfile_, path)
@@ -5446,7 +5446,7 @@ local function fn39()
 		Config.fontExplicit = v23.fontExplicit == true
 	end
 	if v23.fontStyle ~= nil and (Config._fontStyleValid(v23.fontStyle)) then
-		if v23.fontStyle ~= "VX7 Original" or Config.fontExplicit == true then
+		if v23.fontStyle ~= "Cyro Original" or Config.fontExplicit == true then
 			Config.fontStyle = v23.fontStyle
 		end
 	end
@@ -5718,7 +5718,7 @@ local function fn39()
 		Config.purpleSkyEnabled = v23.purpleSkyEnabled
 	end
 	if v23.skyMode ~= nil then
-		Config.skyMode = (v23.skyMode == "VX7" or v23.skyMode == "Tech") and "Cyber" or v23.skyMode
+		Config.skyMode = (v23.skyMode == "Cyro" or v23.skyMode == "Tech") and "Cyber" or v23.skyMode
 	end
 	if v23.dropType ~= nil then
 		Config.dropType = v23.dropType
@@ -5945,8 +5945,8 @@ local function fn39()
 			end
 		end
 	end
-	if isfile_("vx7/Vx7Keybinds.json") then
-		local json = readfile_("vx7/Vx7Keybinds.json")
+	if isfile_("cyro/CyroKeybinds.json") then
+		local json = readfile_("cyro/CyroKeybinds.json")
 		if json then
 			fn40, tbl35 = pcall(function()
 				return HttpService:JSONDecode(json)
@@ -6659,7 +6659,7 @@ local function fn40(arg)
 		end
 	end)
 	if not ok then
-		warn("[VX7] applyPreset error: " .. tostring(result))
+		warn("[Cyro] applyPreset error: " .. tostring(result))
 	end
 	fn34()
 	return ok, result
@@ -6686,7 +6686,7 @@ local function fn41()
 	Config._speedKeyCleared = false
 	Config._speedKeyLaggerCleared = false
 	pcall(function()
-		writefile_("vx7/Vx7Keybinds.json", HttpService:JSONEncode({ toggleKeybinds = {} }))
+		writefile_("cyro/CyroKeybinds.json", HttpService:JSONEncode({ toggleKeybinds = {} }))
 	end)
 	fn40(fn15(v13))
 	if Config._refreshKeybindDisplays then
@@ -7507,7 +7507,7 @@ tbl31 = {
 					end
 					tbl40.clear()
 					local generation, billboardGui = tbl40.generation, Instance.new("BillboardGui")
-					billboardGui.Name = "VX7_WARNING_E01"
+					billboardGui.Name = "Cyro_WARNING_E01"
 					billboardGui.Adornee = head
 					billboardGui.Size = UDim2.fromOffset(252, 56)
 					billboardGui.StudsOffset = Vector3.new(0, 4.95, 0)
@@ -7817,8 +7817,8 @@ tbl31 = {
 				false
 			if flag7 then
 				pcall(function()
-					flag8 = result.Name == "VX7_TPBat_V3_Proxy"
-						and result:GetAttribute("VX7AntiTPBatProxy") == true
+					flag8 = result.Name == "Cyro_TPBat_V3_Proxy"
+						and result:GetAttribute("CyroAntiTPBatProxy") == true
 						and result.Size.Magnitude <= 0.02
 						and result.CanCollide == false
 				end)
@@ -7849,7 +7849,7 @@ tbl31 = {
 			monitorConn = nil,
 			monitorElapsed = 0,
 		}
-		Config._duelDiagBuild = "Message9-VX7-V2-OldSpeed-recorded-drift-1"
+		Config._duelDiagBuild = "Message9-Cyro-V2-OldSpeed-recorded-drift-1"
 		function Config._duelDiagNote(stage, player, position, bind, unsafe, spiked)
 			if os.clock() > (Config._duelDiagUntil or 0) then
 				return
@@ -8723,7 +8723,7 @@ tbl31 = {
 		end
 		tbl40.decorate = function(parent, arg, arg2, color)
 			local part = Instance.new("Part")
-			part.Name = "VX7GhostLabelAnchor"
+			part.Name = "CyroGhostLabelAnchor"
 			part.Size = Vector3.new(0.1, 0.1, 0.1)
 			part.CFrame = CFrame.new(arg2.position + Vector3.new(0, 3.15, 0))
 			part.Anchored = true
@@ -8734,7 +8734,7 @@ tbl31 = {
 			part.Transparency = 1
 			part.Parent = parent
 			arg2 = Instance.new("BillboardGui")
-			arg2.Name = "VX7GhostBillboard"
+			arg2.Name = "CyroGhostBillboard"
 			arg2.Adornee = part
 			arg2.Size = UDim2.fromOffset(154, 38)
 			arg2.StudsOffset = Vector3.new(0, 0.35, 0)
@@ -8743,19 +8743,19 @@ tbl31 = {
 			arg2.MaxDistance = 350
 			arg2.Parent = part
 			part = Instance.new("Frame", arg2)
-			part.Name = "VX7GhostCard"
+			part.Name = "CyroGhostCard"
 			part.Size = UDim2.new(1, 0, 1, 0)
 			part.BackgroundColor3 = color:Lerp(Color3.new(0, 0, 0), 0.78)
 			part.BackgroundTransparency = 0.12
 			part.BorderSizePixel = 0
 			Instance.new("UICorner", part).CornerRadius = UDim.new(0, 9)
 			parent = Instance.new("UIStroke", part)
-			parent.Name = "VX7GhostCardStroke"
+			parent.Name = "CyroGhostCardStroke"
 			parent.Color = color
 			parent.Thickness = 1
 			parent.Transparency = 0.18
 			parent = Instance.new("UIGradient", part)
-			parent.Name = "VX7GhostCardGradient"
+			parent.Name = "CyroGhostCardGradient"
 			parent.Rotation = 8
 			parent.Color = ColorSequence.new({
 				ColorSequenceKeypoint.new(0, color:Lerp(Color3.new(0, 0, 0), 0.82)),
@@ -8768,14 +8768,14 @@ tbl31 = {
 				NumberSequenceKeypoint.new(1, 0.52),
 			})
 			arg2 = Instance.new("Frame", part)
-			arg2.Name = "VX7GhostCardAccent"
+			arg2.Name = "CyroGhostCardAccent"
 			arg2.Size = UDim2.new(0, 3, 1, -10)
 			arg2.Position = UDim2.fromOffset(5, 5)
 			arg2.BackgroundColor3 = color
 			arg2.BorderSizePixel = 0
 			Instance.new("UICorner", arg2).CornerRadius = UDim.new(1, 0)
 			parent = Instance.new("TextLabel", part)
-			parent.Name = "VX7GhostPlayer"
+			parent.Name = "CyroGhostPlayer"
 			parent.Size = UDim2.new(1, -19, 0, 19)
 			parent.Position = UDim2.fromOffset(14, 2)
 			parent.BackgroundTransparency = 1
@@ -8787,7 +8787,7 @@ tbl31 = {
 			parent.TextSize = 11
 			parent.TextXAlignment = Enum.TextXAlignment.Left
 			arg2 = Instance.new("TextLabel", part)
-			arg2.Name = "VX7GhostStatus"
+			arg2.Name = "CyroGhostStatus"
 			arg2.Size = UDim2.new(1, -19, 0, 13)
 			arg2.Position = UDim2.fromOffset(14, 20)
 			arg2.BackgroundTransparency = 1
@@ -8799,18 +8799,18 @@ tbl31 = {
 		end
 		tbl40.tint = function(arg, color)
 			for i, descendant in ipairs(arg:GetDescendants()) do
-				if descendant:IsA("BasePart") and (descendant:GetAttribute("VX7GhostBody")) then
+				if descendant:IsA("BasePart") and (descendant:GetAttribute("CyroGhostBody")) then
 					descendant.Color = color
-				elseif descendant.Name == "VX7GhostGlow" and (descendant:IsA("Highlight")) then
+				elseif descendant.Name == "CyroGhostGlow" and (descendant:IsA("Highlight")) then
 					descendant.FillColor = color
 					descendant.OutlineColor = color
-				elseif descendant.Name == "VX7GhostCardStroke" and (descendant:IsA("UIStroke")) then
+				elseif descendant.Name == "CyroGhostCardStroke" and (descendant:IsA("UIStroke")) then
 					descendant.Color = color
-				elseif descendant.Name == "VX7GhostCardAccent" and (descendant:IsA("Frame")) then
+				elseif descendant.Name == "CyroGhostCardAccent" and (descendant:IsA("Frame")) then
 					descendant.BackgroundColor3 = color
-				elseif descendant.Name == "VX7GhostStatus" and (descendant:IsA("TextLabel")) then
+				elseif descendant.Name == "CyroGhostStatus" and (descendant:IsA("TextLabel")) then
 					descendant.TextColor3 = color
-				elseif descendant.Name == "VX7GhostCardGradient" and (descendant:IsA("UIGradient")) then
+				elseif descendant.Name == "CyroGhostCardGradient" and (descendant:IsA("UIGradient")) then
 					descendant.Color = ColorSequence.new({
 						ColorSequenceKeypoint.new(0, color:Lerp(Color3.new(0, 0, 0), 0.82)),
 						ColorSequenceKeypoint.new(0.58, color:Lerp(Color3.new(0, 0, 0), 0.65)),
@@ -8828,20 +8828,20 @@ tbl31 = {
 			v33 = tbl40.color()
 			if not tbl40.model then
 				local model = Instance.new("Model")
-				model.Name = "VX7_BatTP_LastPosition"
+				model.Name = "Cyro_BatTP_LastPosition"
 				for i, v34 in ipairs(snapshot.parts or {}) do
 					local clone = v34.template and (v34.template:Clone()) or nil
 					if clone then
 						clone.Name = v34.name or "GhostPart" .. i
 						clone.Color = v33
 						clone.CFrame = snapshot.rootCFrame * v34.relative
-						clone:SetAttribute("VX7GhostBody", true)
-						clone:SetAttribute("VX7GhostIndex", i)
+						clone:SetAttribute("CyroGhostBody", true)
+						clone:SetAttribute("CyroGhostIndex", i)
 						clone.Parent = model
 					end
 				end
 				local highlight = Instance.new("Highlight")
-				highlight.Name = "VX7GhostGlow"
+				highlight.Name = "CyroGhostGlow"
 				highlight.Adornee = model
 				highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 				highlight.FillColor = v33
@@ -8849,7 +8849,7 @@ tbl31 = {
 				highlight.OutlineColor = v33
 				highlight.OutlineTransparency = 0.12
 				pcall(function()
-					highlight:SetAttribute("VX7ESP", true)
+					highlight:SetAttribute("CyroESP", true)
 				end)
 				highlight.Parent = model
 				tbl40.decorate(model, arg, snapshot, v33)
@@ -8858,11 +8858,11 @@ tbl31 = {
 			else
 				for i, child in ipairs(tbl40.model:GetChildren()) do
 					if child:IsA("BasePart") then
-						i = child:GetAttribute("VX7GhostIndex")
+						i = child:GetAttribute("CyroGhostIndex")
 						local parts = i and snapshot.parts and snapshot.parts[i]
 						if parts then
 							child.CFrame = snapshot.rootCFrame * parts.relative
-						elseif child.Name == "VX7GhostLabelAnchor" then
+						elseif child.Name == "CyroGhostLabelAnchor" then
 							child.CFrame = CFrame.new(snapshot.position + Vector3.new(0, 3.15, 0))
 						end
 					end
@@ -8934,7 +8934,7 @@ tbl31 = {
 		local function fn60()
 			return Config._btpResolveBat(true)
 		end
-		function Config._btpVx7GetBat()
+		function Config._btpCyroGetBat()
 			local character2 = localPlayer.Character
 			if not character2 then
 				return nil
@@ -9589,9 +9589,9 @@ tbl31 = {
 			if not arg then
 				return nil
 			end
-			return (Config._btpFindClosestPlayer(arg.Position, false, Config._btpVx7V2Target))
+			return (Config._btpFindClosestPlayer(arg.Position, false, Config._btpCyroV2Target))
 		end
-		function Config._btpVx7V2Update()
+		function Config._btpCyroV2Update()
 			if Config._instaResetInProgress then
 				return
 			end
@@ -9623,7 +9623,7 @@ tbl31 = {
 			if not character2:FindFirstChildOfClass("Tool") then
 				fn60()
 			end
-			state = Config._btpVx7V2Target
+			state = Config._btpCyroV2Target
 			character2 = state and state.Parent == Players and state.Character
 			local humanoidRootPart3, humanoid3 =
 				character2 and (character2:FindFirstChild("HumanoidRootPart")),
@@ -9635,7 +9635,7 @@ tbl31 = {
 						then (Config._btpV3ClosestTarget(humanoidRootPart2))
 						else state
 				)
-			Config._btpVx7V2Target = state
+			Config._btpCyroV2Target = state
 			humanoid2 = state and state.Character
 			humanoid3, humanoidRootPart3 =
 				humanoid2 and (humanoid2:FindFirstChild("HumanoidRootPart")),
@@ -9720,8 +9720,8 @@ tbl31 = {
 				end)
 			end
 			position = os.clock()
-			if position >= (Config._btpVx7V2NextSwingAt or 0) then
-				Config._btpVx7V2NextSwingAt = position + 0.04
+			if position >= (Config._btpCyroV2NextSwingAt or 0) then
+				Config._btpCyroV2NextSwingAt = position + 0.04
 				pcall(function()
 					local v34 = fn60()
 					if not v34 then
@@ -9751,13 +9751,13 @@ tbl31 = {
 			Config._btpV3ArrivalTarget = nil
 			Config._btpV3ArrivalAt = -math.huge
 			Config._btpV1PreviousAutoRotate = nil
-			Config._btpVx7V2Target = nil
-			Config._btpVx7V2NextSwingAt = 0
+			Config._btpCyroV2Target = nil
+			Config._btpCyroV2NextSwingAt = 0
 			if fn58 then
 				pcall(fn58)
 			end
-			local btpVx7V2Update = Config._btpVx7V2Update
-			tbl36.batTp = RunService.Heartbeat:Connect(btpVx7V2Update)
+			local btpCyroV2Update = Config._btpCyroV2Update
+			tbl36.batTp = RunService.Heartbeat:Connect(btpCyroV2Update)
 			task.delay(0.15, function()
 				if
 					btpLoopToken == Config._btpLoopToken
@@ -9765,7 +9765,7 @@ tbl31 = {
 					and not tbl36.batTp
 				then
 					pcall(function()
-						tbl36.batTp = RunService.Heartbeat:Connect(btpVx7V2Update)
+						tbl36.batTp = RunService.Heartbeat:Connect(btpCyroV2Update)
 					end)
 				end
 			end)
@@ -9786,8 +9786,8 @@ tbl31 = {
 			Config._btpV3LastAirborneTp = 0
 			Config._btpV3ArrivalTarget = nil
 			Config._btpV3ArrivalAt = -math.huge
-			Config._btpVx7V2Target = nil
-			Config._btpVx7V2NextSwingAt = 0
+			Config._btpCyroV2Target = nil
+			Config._btpCyroV2NextSwingAt = 0
 			Config._btpBatRemote = nil
 			Config._btpBatRemoteBat = nil
 			obj2 = setmetatable({}, { __mode = "k" })
@@ -9915,7 +9915,7 @@ tbl31 = {
 				end
 				local ok, result = pcall(fn55)
 				if not ok then
-					warn("[VX7/BatTP] " .. tostring(result))
+					warn("[Cyro/BatTP] " .. tostring(result))
 				end
 			end
 			fn66()
@@ -9977,10 +9977,10 @@ tbl31 = {
 			end
 			smartBatTp.clearMover()
 			smartBatTp.attachment = Instance.new("Attachment")
-			smartBatTp.attachment.Name = "VX7SmartBatTpAttachment"
+			smartBatTp.attachment.Name = "CyroSmartBatTpAttachment"
 			smartBatTp.attachment.Parent = parent
 			smartBatTp.mover = Instance.new("LinearVelocity")
-			smartBatTp.mover.Name = "VX7SmartBatTpVelocity"
+			smartBatTp.mover.Name = "CyroSmartBatTpVelocity"
 			smartBatTp.mover.Attachment0 = smartBatTp.attachment
 			smartBatTp.mover.RelativeTo = Enum.ActuatorRelativeTo.World
 			smartBatTp.mover.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
@@ -10253,10 +10253,10 @@ tbl31 = {
 		tbl3.cache = {}
 		local connection3, connection4, connection5, connection6, v33, v34, v35, v36, v37, v38, v39, v40, v41
 		function destroyOldGuis()
-			local tbl43, tbl44 = { "Vx7", "VX7", "VX7QuickButtons" }, { localPlayer:WaitForChild("PlayerGui"), CoreGui }
+			local tbl43, tbl44 = { "Cyro", "Cyro", "CyroQuickButtons" }, { localPlayer:WaitForChild("PlayerGui"), CoreGui }
 			for i, v42 in ipairs(tbl44) do
 				for i2, child in ipairs(v42:GetChildren()) do
-					if child:IsA("ScreenGui") and child.Name ~= "VX7Intro" then
+					if child:IsA("ScreenGui") and child.Name ~= "CyroIntro" then
 						for i3, v43 in ipairs(tbl43) do
 							if child.Name:find(v43) then
 								pcall(function()
@@ -10289,16 +10289,16 @@ tbl31 = {
 		end
 		task.delay(0.5, function()
 			pcall(function()
-				if Config.__SawyerLoadConfig then
-					Config.__SawyerLoadConfig()
+				if Config.__CyroLoadConfig then
+					Config.__CyroLoadConfig()
 				end
 			end)
 			pcall(fn33)
 		end)
 		task.delay(1.5, function()
 			pcall(function()
-				if Config.__SawyerLoadConfig then
-					Config.__SawyerLoadConfig()
+				if Config.__CyroLoadConfig then
+					Config.__CyroLoadConfig()
 				end
 				-- refresh speed textboxes if GUI exposes them
 				if normalBox and Config.normalSpeed then
@@ -10602,7 +10602,7 @@ tbl31 = {
 					if not modeBtnWalk then
 						break
 					end
-					if modeBtnWalk:GetAttribute("VX7ModeBtn") then
+					if modeBtnWalk:GetAttribute("CyroModeBtn") then
 						return
 					end
 					modeBtnWalk = modeBtnWalk.Parent
@@ -10651,7 +10651,7 @@ tbl31 = {
 						fn70(arg, { BackgroundColor3 = arg2.statsBg or arg2.panel })
 					elseif arg.Name == "StealBarImageShade" then
 						fn70(arg, { BackgroundColor3 = arg2.bg })
-					elseif arg.Name == "VX7StealTrack" then
+					elseif arg.Name == "CyroStealTrack" then
 						fn70(arg, { BackgroundColor3 = arg2.bg:Lerp(Color3.new(0, 0, 0), 0.35) })
 					elseif arg.Name == "StealDivider" then
 						fn70(arg, { BackgroundColor3 = arg2.statsAccent or arg2.accent2 })
@@ -10698,10 +10698,10 @@ tbl31 = {
 					}),
 				})
 				return
-			elseif arg.Name == "VX7StealTrack" then
+			elseif arg.Name == "CyroStealTrack" then
 				fn70(arg, { BackgroundColor3 = arg2.bg:Lerp(Color3.new(0, 0, 0), 0.55) })
 				return
-			elseif arg.Name == "VX7StealOuterStroke" then
+			elseif arg.Name == "CyroStealOuterStroke" then
 				fn70(arg, { Color = Color3.fromRGB(112, 112, 122), Transparency = 0.72 })
 				return
 			end
@@ -10710,7 +10710,7 @@ tbl31 = {
 				if arg.BackgroundTransparency < 0.98 then
 					if flag6 then
 						fn70(arg, { BackgroundColor3 = Color3.fromRGB(255, 255, 255) })
-					elseif arg.Name == "Fill" and (arg:FindFirstChild("VX7StealFillGradient")) then
+					elseif arg.Name == "Fill" and (arg:FindFirstChild("CyroStealFillGradient")) then
 						statsBarRoot = arg.Size.X.Scale >= 0.49 and "accent" or "accent2"
 						fn70(arg, { BackgroundColor3 = Color3.new(1, 1, 1) })
 					else
@@ -10787,7 +10787,7 @@ tbl31 = {
 					)] or arg2.border,
 				})
 			elseif arg:IsA("UIGradient") then
-				if arg.Name == "VX7HeadTextGradient" then
+				if arg.Name == "CyroHeadTextGradient" then
 					fn70(arg, { Color = Config._theme.headTextGradient(arg2, Config._theme.index) })
 				elseif arg.Name == "ModernMainGradient" then
 					fn70(arg, {
@@ -10829,7 +10829,7 @@ tbl31 = {
 							ColorSequenceKeypoint.new(1, arg2.accent2),
 						}),
 					})
-				elseif arg.Name ~= "VX7StealFillGradient" and arg.Name ~= "VX7StealGlossGradient" then
+				elseif arg.Name ~= "CyroStealFillGradient" and arg.Name ~= "CyroStealGlossGradient" then
 					fn70(arg, {
 						Color = ColorSequence.new({
 							ColorSequenceKeypoint.new(0, arg2.accent),
@@ -10944,7 +10944,7 @@ tbl31 = {
 		Config._applyVisualTheme = Config._theme.apply
 		Config._themeUIReady = false
 		local screenGui = Instance.new("ScreenGui")
-		screenGui.Name = "Vx7ModernV2"
+		screenGui.Name = "CyroModernV2"
 		screenGui.ResetOnSpawn = false
 		screenGui.DisplayOrder = 10
 		screenGui.IgnoreGuiInset = true
@@ -11281,7 +11281,7 @@ tbl31 = {
 				if v42:sub(1, 13) == "rbxassetid://" then
 					return v42
 				end
-				local str3 = "vx7/main/vx7_main_" .. (v42:match("/([^/%?]+)$") or "background_" .. arg .. ".png")
+				local str3 = "cyro/main/cyro_main_" .. (v42:match("/([^/%?]+)$") or "background_" .. arg .. ".png")
 				Config._bgAssetCache = Config._bgAssetCache or {}
 				if Config._bgAssetCache[str3] then
 					return Config._bgAssetCache[str3]
@@ -11535,7 +11535,7 @@ tbl31 = {
 		textButton2.AutoButtonColor = false
 		mkCorner(textButton2, 8)
 		textButton2.ZIndex = 12
-		textButton2:SetAttribute("VX7ModeBtn", true) -- theme code leaves this button alone
+		textButton2:SetAttribute("CyroModeBtn", true) -- theme code leaves this button alone
 		textButton2.MouseEnter:Connect(function()
 			textButton2.BackgroundTransparency = 0.7
 		end)
@@ -11554,7 +11554,7 @@ tbl31 = {
 		frame4.Active = true
 		mkCorner(frame4, 15)
 		textButton = Instance.new("UIScale", frame4)
-		textButton.Name = "VX7MinimizedScale"
+		textButton.Name = "CyroMinimizedScale"
 		textButton.Scale = 1
 		local uiStroke = Instance.new("UIStroke", frame4)
 		uiStroke.Name = "MinimizedStroke"
@@ -11674,19 +11674,19 @@ tbl31 = {
 		end
 		fn72 = function(arg)
 			Config._minimizeAnimationGeneration = (Config._minimizeAnimationGeneration or 0) + 1
-			local minimizeAnimationGeneration, modernOpenScale, vX7MinimizedScale =
+			local minimizeAnimationGeneration, modernOpenScale, cyroMinimizedScale =
 				Config._minimizeAnimationGeneration,
 				frame:FindFirstChild("ModernOpenScale"),
-				frame4:FindFirstChild("VX7MinimizedScale")
+				frame4:FindFirstChild("CyroMinimizedScale")
 			flag6 = arg
 			Config.guiVisible = not arg
 			if arg then
 				frame.Visible = true
 				frame4.Visible = true
-				if vX7MinimizedScale then
-					vX7MinimizedScale.Scale = 0.74
+				if cyroMinimizedScale then
+					cyroMinimizedScale.Scale = 0.74
 					TweenService:Create(
-						vX7MinimizedScale,
+						cyroMinimizedScale,
 						TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 						{ Scale = 1 }
 					):Play()
@@ -11794,9 +11794,9 @@ tbl31 = {
 						{ Scale = 1 }
 					):Play()
 				end
-				if vX7MinimizedScale then
+				if cyroMinimizedScale then
 					TweenService:Create(
-						vX7MinimizedScale,
+						cyroMinimizedScale,
 						TweenInfo.new(0.13, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
 						{ Scale = 0.74 }
 					):Play()
@@ -11810,8 +11810,8 @@ tbl31 = {
 					if minimizeAnimationGeneration == Config._minimizeAnimationGeneration and not flag6 then
 						frame4.Visible = false
 						frame4.BackgroundTransparency = 0
-						if vX7MinimizedScale then
-							vX7MinimizedScale.Scale = 1
+						if cyroMinimizedScale then
+							cyroMinimizedScale.Scale = 1
 						end
 					end
 				end)
@@ -11848,12 +11848,12 @@ tbl31 = {
 					if not screenGui.Enabled then
 						screenGui.Enabled = true
 					end
-					local vx7ButtonManager = screenGui:FindFirstChild("VX7_ButtonManager")
+					local cyroButtonManager = screenGui:FindFirstChild("Cyro_ButtonManager")
 					if flag6 then
 						if not frame4.Visible then
 							frame4.Visible = true
 						end
-					elseif not frame.Visible and not (vx7ButtonManager and vx7ButtonManager.Visible) then
+					elseif not frame.Visible and not (cyroButtonManager and cyroButtonManager.Visible) then
 						if not fn73(frame.Position, 310, 470) then
 							frame.Position = UDim2.new(0.5, -170, 0.5, -210)
 						end
@@ -12069,7 +12069,7 @@ tbl31 = {
 			fade.BorderSizePixel = 0
 			fade.Active = false
 			fade.ZIndex = 0 -- above the image, below the page content and the tabs
-			fade:SetAttribute("VX7ModeBtn", true) -- theme code skips this frame and its gradient
+			fade:SetAttribute("CyroModeBtn", true) -- theme code skips this frame and its gradient
 			mkCorner(fade, 30)
 			local fadeGradient = Instance.new("UIGradient", fade)
 			fadeGradient.Name = "SidebarFadeGradient"
@@ -12091,7 +12091,7 @@ tbl31 = {
 			overlay.BorderSizePixel = 0
 			overlay.Active = false
 			overlay.ZIndex = 0
-			overlay:SetAttribute("VX7ModeBtn", true) -- theme code skips this frame
+			overlay:SetAttribute("CyroModeBtn", true) -- theme code skips this frame
 			mkCorner(overlay, 30)
 			overlay.Parent = clip
 			fade.Parent = clip
@@ -12120,8 +12120,8 @@ tbl31 = {
 						tbl22.musicGui =
 							UDim2.new(position3.X.Scale, position3.X.Offset, position3.Y.Scale, position3.Y.Offset)
 						local tbl49 = {}
-						if isfile_("vx7/Vx7_UIPositions.json") then
-							local json = readfile_("vx7/Vx7_UIPositions.json")
+						if isfile_("cyro/Cyro_UIPositions.json") then
+							local json = readfile_("cyro/Cyro_UIPositions.json")
 							if json then
 								pcall(function()
 									tbl49 = HttpService:JSONDecode(json)
@@ -12137,7 +12137,7 @@ tbl31 = {
 						end)
 						if ok then
 							pcall(function()
-								writefile_("vx7/Vx7_UIPositions.json", result)
+								writefile_("cyro/Cyro_UIPositions.json", result)
 							end)
 						end
 					end
@@ -12208,7 +12208,7 @@ tbl31 = {
 				end
 			end
 			for i, v43 in ipairs(tbl5) do
-				i = "VX7_Float_" .. v43.key:gsub("^%l", string.upper)
+				i = "Cyro_Float_" .. v43.key:gsub("^%l", string.upper)
 				if v43.pos then
 					tbl49.floating[i] = v43.pos
 				end
@@ -12233,14 +12233,14 @@ tbl31 = {
 			end)
 			if ok then
 				pcall(function()
-					if _G.__VX7_FS and _G.__VX7_FS.makefolder then
-						if not (_G.__VX7_FS.isfolder and _G.__VX7_FS.isfolder("vx7")) then
-							_G.__VX7_FS.makefolder("vx7")
+					if _G.__Cyro_FS and _G.__Cyro_FS.makefolder then
+						if not (_G.__Cyro_FS.isfolder and _G.__Cyro_FS.isfolder("cyro")) then
+							_G.__Cyro_FS.makefolder("cyro")
 						end
 					elseif makefolder then
-						pcall(makefolder, "vx7")
+						pcall(makefolder, "cyro")
 					end
-					writefile_("vx7/Vx7_UIPositions.json", result)
+					writefile_("cyro/Cyro_UIPositions.json", result)
 				end)
 				pcall(function()
 					if Config and Config.scheduleSaveConfig then
@@ -12255,10 +12255,10 @@ tbl31 = {
 			pcall(saveUIPositions)
 		end)
 		function loadUIPositions()
-			if not isfile_("vx7/Vx7_UIPositions.json") then
+			if not isfile_("cyro/Cyro_UIPositions.json") then
 				return
 			end
-			local json = readfile_("vx7/Vx7_UIPositions.json")
+			local json = readfile_("cyro/Cyro_UIPositions.json")
 			if not json or json == "" then
 				return
 			end
@@ -13535,7 +13535,7 @@ tbl31 = {
 					end)
 					if ok and result then
 						pcall(function()
-							writefile_("vx7/Vx7Keybinds.json", result)
+							writefile_("cyro/CyroKeybinds.json", result)
 						end)
 					end
 				end)
@@ -13601,7 +13601,7 @@ tbl31 = {
 						if fn35 then fn35() end
 					end)
 					pcall(function()
-						if _G.__SawyerForceSave then _G.__SawyerForceSave() end
+						if _G.__CyroForceSave then _G.__CyroForceSave() end
 					end)
 				end
 			end
@@ -14112,7 +14112,7 @@ tbl31 = {
 			--   LAGGER CARRY button on (laggerEnabled)            -> Config.laggerSpeed (the "Lagger Speed" box)
 			--   CARRY SPEED button on (v2UseCarry / stealToggled)
 			--   or Carry mode (speedToggled, CUSTOM CARRY)        -> Config.normalSpeed (the "Normal" box)
-			--   anything else                                     -> unchanged, Sawyer's unified resolver below.
+			--   anything else                                     -> unchanged, Cyro's unified resolver below.
 			-- Lagger is checked first, same priority as the mode buttons.
 			local function resolveSpeed()
 				local carryButtonOn = (Config.speedMethod == "V2" and Config.v2UseCarry == true)
@@ -14208,7 +14208,7 @@ tbl31 = {
 			local function startSide(side, other)
 				stopSide(other)
 				stopSide(side)
-				-- Bless: disableAllAimbots(). Sawyer equivalents:
+				-- Bless: disableAllAimbots(). Cyro equivalents:
 				if Config.batAimbotToggled then
 					pcall(v2)
 				end
@@ -16246,7 +16246,7 @@ tbl31 = {
 				end)
 				if not ok then
 					irState.finish()
-					warn("VX7 Insta Reset: " .. tostring(result))
+					warn("Cyro Insta Reset: " .. tostring(result))
 					return
 				end
 				task.delay(5, function()
@@ -16922,7 +16922,7 @@ tbl31 = {
 			makeGap(2)
 			-- XRay Base (ported from AmbitiousOld.txt X-RAY block). State lives in _G so a re-execute can still restore the original transparencies.
 			do
-				local XR = _G.__VX7_XRAY
+				local XR = _G.__Cyro_XRAY
 				if type(XR) ~= "table" then
 					XR = {
 						folders = { "Base", "PlotSign", "FriendPanel", "Cash", "Laser", "Decorations", "Skin", "Unlock", "Purchases" },
@@ -16930,7 +16930,7 @@ tbl31 = {
 						conns = {},
 						loopId = 0,
 					}
-					_G.__VX7_XRAY = XR
+					_G.__Cyro_XRAY = XR
 				end
 
 				local function applyTo(instance, alphaPercent, loopId)
@@ -18180,9 +18180,9 @@ tbl31 = {
 				textLabel2.TextXAlignment = Enum.TextXAlignment.Left
 				local tbl56, tbl57, tbl58 =
 					{ "Night", "Aurora", "Sunset", "Galaxy", "Cyber", "Sakura", "Pink Night", "Blood Moon", "Emerald Dawn", "Volcanic", "Arctic", "Midnight Ocean", "Vaporwave", "Toxic", "Solar Eclipse", "Hellscape", "Heaven", "Storm", "Sunrise", "Deep Space", "Lavender Dream", "Inferno", "Mint Sky", "Clear Sky", "Golden Hour", "Moonlight", "Cotton Candy", "Monochrome", "Rainbow", "Ultraviolet", "Blue Hour", "Nebula", "Thunderhead", "Fuchsia Dawn", "Ice Cavern", "Crimson Dusk", "Neon Rain", "Copper Sky", "Pearl Rose", "Red Giant", "Moonfall", "Ashfall", "Marshlight", "Abyss", "Timelapse", "Lightning", "Pulsar", "Ionosphere", "Midnight Sun", "Polar Night", "Infrared", "Sepia", "Chrome", "Supernova", "Mars", "Titan", "Dreamcore", "Ember Night" },
-					{}, -- function-only skies merged into main Ambitious list (no VX7/Tech)
+					{}, -- function-only skies merged into main Ambitious list (no Cyro/Tech)
 					{}
-				-- Build selector from Ambitious data presets only (VX7/Tech removed)
+				-- Build selector from Ambitious data presets only (Cyro/Tech removed)
 				for i, v46 in ipairs(tbl56) do
 					table.insert(tbl58, v46)
 				end
@@ -18550,7 +18550,7 @@ tbl31 = {
 							_fovSavedFov = workspace.CurrentCamera.FieldOfView
 						end
 						if not str5 then
-							RunService:BindToRenderStep("VX7_FOV", Enum.RenderPriority.Camera.Value + 1, function()
+							RunService:BindToRenderStep("Cyro_FOV", Enum.RenderPriority.Camera.Value + 1, function()
 								if not Config.fovEnabled then
 									return
 								end
@@ -18559,7 +18559,7 @@ tbl31 = {
 								end
 								fn82(Config.fovValue, _fovSavedFov)
 							end)
-							str5 = "VX7_FOV"
+							str5 = "Cyro_FOV"
 						end
 					else
 						if str5 then
@@ -18676,7 +18676,7 @@ tbl31 = {
 							_fovSavedFov = workspace.CurrentCamera.FieldOfView
 						end
 						if not str5 then
-							RunService:BindToRenderStep("VX7_FOV", Enum.RenderPriority.Camera.Value + 1, function()
+							RunService:BindToRenderStep("Cyro_FOV", Enum.RenderPriority.Camera.Value + 1, function()
 								if not Config.fovEnabled then
 									return
 								end
@@ -18685,7 +18685,7 @@ tbl31 = {
 								end
 								fn82(Config.fovValue, _fovSavedFov)
 							end)
-							str5 = "VX7_FOV"
+							str5 = "Cyro_FOV"
 						end
 					else
 						if str5 then
@@ -18729,14 +18729,14 @@ tbl31 = {
 					if _resConn then
 						return
 					end
-					RunService:BindToRenderStep("VX7_StretchRes", Enum.RenderPriority.Camera.Value + 1, function()
+					RunService:BindToRenderStep("Cyro_StretchRes", Enum.RenderPriority.Camera.Value + 1, function()
 						if Config._instaResetInProgress then
 							return
 						end
 						fn83()
 						fn84()
 					end)
-					_resConn = "VX7_StretchRes"
+					_resConn = "Cyro_StretchRes"
 				end
 				local function fn86()
 					if _resConn then
@@ -19277,7 +19277,7 @@ tbl31 = {
 						tbl53.gui = nil
 					end
 					local screenGui2 = Instance.new("ScreenGui")
-					screenGui2.Name = "VX7_KeybindBoard"
+					screenGui2.Name = "Cyro_KeybindBoard"
 					screenGui2.ResetOnSpawn = false
 					screenGui2.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 					screenGui2.DisplayOrder = 20
@@ -19889,7 +19889,7 @@ tbl31 = {
 						local png3 = v26
 						if not png3 or png3 == "" then
 							pcall(function()
-								png3 = fn69("vx7/intro/vx7_intro_float.png", "https://files.catbox.moe/r63c4m.png")
+								png3 = fn69("cyro/intro/cyro_intro_float.png", "https://files.catbox.moe/r63c4m.png")
 							end)
 							task.wait()
 						end
@@ -20120,7 +20120,7 @@ tbl31 = {
 			end
 			do
 				local str5, v45 =
-					'local Players = game:GetService("Players")\nlocal UIS = game:GetService("UserInputService")\nlocal TweenService = game:GetService("TweenService")\nlocal InsertService = game:GetService("InsertService")\nlocal MarketplaceService = game:GetService("MarketplaceService")\nlocal HttpService = game:GetService("HttpService")\nlocal huiOk, huiResult = pcall(function() return gethui and gethui() end)\nlocal CoreGui = huiOk and huiResult or game:GetService("CoreGui")\nlocal LP = Players.LocalPlayer\nlocal OUTFITS = {\n{\nid = 10997283529,\nlabel = "ALIEN",\nhideOriginal = false,\nhideOriginalHead = true,\nclearOriginalWearables = true,\nbodyItems = {115566893133129, 103980259507115, 109790632200416, 112532740065682, 120301257476322},\nitems = {10997283529, 125085889448130},\n},\n{\nlabel = "OUTFIT",\nhideOriginal = false,\nclearOriginalWearables = true,\nbodyItems = {115566893133129, 103980259507115, 109790632200416, 112532740065682, 120301257476322},\nitems = {125157548394108, 123231522991173, 74827642361405},\n},\n{\nlabel = "OUTFIT 2",\nhideOriginal = false,\nclearOriginalWearables = true,\nbodyItems = {115566893133129, 103980259507115, 109790632200416, 112532740065682, 120301257476322},\nscales = {HeightScale = 1, WidthScale = 0.85, DepthScale = 0.88, HeadScale = 0.95, BodyTypeScale = 1, ProportionScale = 0.85},\nface = 86109936998865,\nfaceMode = "decal",\nitems = {136644276218918, 132022106987543, 131740907052260},\n},\n{\nlabel = "OUTFIT 3",\nhideOriginal = false,\nheadless = true,\nclearOriginalWearables = true,\nbodyItems = {115566893133129, 103980259507115, 109790632200416, 112532740065682, 120301257476322},\nscales = {HeightScale = 1, WidthScale = 0.82, DepthScale = 0.85, HeadScale = 0.95, BodyTypeScale = 1, ProportionScale = 0.9},\nlayeredPuffiness = 0,\nitems = {119331031817124, 84952305140948},\n},\n{\nlabel = "OUTFIT 4",\nhideOriginal = false,\nheadless = true,\nclearOriginalWearables = true,\nbodyItems = {115566893133129, 103980259507115, 109790632200416, 112532740065682, 120301257476322},\nscales = {HeightScale = 1, WidthScale = 0.82, DepthScale = 0.85, HeadScale = 0.95, BodyTypeScale = 1, ProportionScale = 0.9},\nlayeredPuffiness = 0,\nitems = {18902416696, 17739456422, 116750288839357, 12842417046, 122223069519702},\n},\n{\nlabel = "OUTFIT 5",\nhideOriginal = false,\nclearOriginalWearables = true,\nitems = {13935333090, 16110951997, 10632503818},\n},\n{\nlabel = "OUTFIT 6",\nhideOriginal = false,\nheadless = true,\nclearOriginalWearables = true,\nitems = {74891470, 4390891467, 91274263831244, 128424248603010, 91151766440767, 17044638424},\n},\n{\nlabel = "VX7",\nhideOriginal = false,\nheadless = true,\nhideRightLeg = true,\nlocalOnly = true,\nclearOriginalWearables = true,\nitems = {76479271580913, 1402432199, 140627490971265, 128912609563885, 17449551560, 5796531729, 139607718},\n},\n{\nlabel = "NEW SKIN",\nlocalOnly = true,\npreserveRig = true,\nhideOriginal = false,\nhideLeftLeg = true,\nhideRightLeg = true,\nclearOriginalWearables = true,\nitems = {70414871864071,14863917259,133498027006138,82277826177074},\naccessorySlots = {[70414871864071]=Enum.AccessoryType.Waist,[14863917259]=Enum.AccessoryType.Neck,\n[133498027006138]=Enum.AccessoryType.Shoulder,[82277826177074]=Enum.AccessoryType.Sweater},\n},\n}\nlocal BODY_PART_NAMES = {\nHead = true, UpperTorso = true, LowerTorso = true, Torso = true,\nLeftUpperArm = true, LeftLowerArm = true, LeftHand = true,\nRightUpperArm = true, RightLowerArm = true, RightHand = true,\nLeftUpperLeg = true, LeftLowerLeg = true, LeftFoot = true,\nRightUpperLeg = true, RightLowerLeg = true, RightFoot = true,\n["Left Arm"] = true, ["Right Arm"] = true,\n["Left Leg"] = true, ["Right Leg"] = true,\n}\nlocal PART_NAME_ALIASES = {\n["Korblox-Deathspeaker-Right-Leg"] = "RightUpperLeg",\n}\nlocal state = {\nenabled = false,\nselected = 1,\nvisuals = {},\nhidden = {},\nwearableConn = nil,\nheadlessConn = nil,\nheadlessLoop = nil,\nstatsLoop = nil,\nsavedWalkSpeed = nil,\nsavedJumpPower = nil,\noriginalDescription = nil,\ndescriptionCharacter = nil,\nconnections = {},\n}\nlocal function currentCharacter()\nlocal character = LP.Character or LP.CharacterAdded:Wait()\nlocal humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 8)\nlocal root = character:FindFirstChild("HumanoidRootPart") or character:WaitForChild("HumanoidRootPart", 8)\nreturn character, humanoid, root\nend\nlocal function restoreOriginalBody()\nfor object, saved in pairs(state.hidden) do\nif object and object.Parent then\npcall(function()\nif type(saved) == "table" and saved.basePart then\nobject.LocalTransparencyModifier = saved.localTransparency\nobject.Transparency = saved.transparency\nelseif type(saved) == "table" and saved.properties then\nfor property, value in pairs(saved.properties) do object[property] = value end\nelseif type(saved) == "table" and saved.property then\nobject[saved.property] = saved.value\nelseif object:IsA("BasePart") then\nobject.LocalTransparencyModifier = saved\nelseif object:IsA("Decal") or object:IsA("Texture") then\nobject.Transparency = saved\nend\nend)\nend\nend\nstate.hidden = {}\nend\nlocal stopHeadless\nlocal enforceHeadless\nlocal function clearVisuals()\nstopHeadless()\nif state.wearableConn then\nstate.wearableConn:Disconnect()\nstate.wearableConn = nil\nend\nfor _, object in ipairs(state.visuals) do\nif object and object.Parent then pcall(function() object:Destroy() end) end\nend\nstate.visuals = {}\nrestoreOriginalBody()\nend\nlocal function belongsToLocalVisual(object)\nfor _, visual in ipairs(state.visuals) do\nif object == visual or object:IsDescendantOf(visual) then return true end\nend\nreturn false\nend\nlocal function hideOriginalBody(character)\nrestoreOriginalBody()\nfor _, object in ipairs(character:GetDescendants()) do\nif not belongsToLocalVisual(object) then\nif object:IsA("BasePart") then\nstate.hidden[object] = object.LocalTransparencyModifier\nobject.LocalTransparencyModifier = 1\nelseif object:IsA("Decal") or object:IsA("Texture") then\nstate.hidden[object] = object.Transparency\nobject.Transparency = 1\nend\nend\nend\nend\nlocal function hideOriginalHead(character)\nlocal head = character:FindFirstChild("Head")\nif not head or not head:IsA("BasePart") then return end\nif state.hidden[head] == nil then\nstate.hidden[head] = {\nbasePart = true,\nlocalTransparency = head.LocalTransparencyModifier,\ntransparency = head.Transparency,\n}\nelseif type(state.hidden[head]) ~= "table" then\nstate.hidden[head] = {\nbasePart = true,\nlocalTransparency = state.hidden[head],\ntransparency = head.Transparency,\n}\nend\nhead.LocalTransparencyModifier = 1\nhead.Transparency = 1\nfor _, object in ipairs(head:GetDescendants()) do\nif (object:IsA("Decal") or object:IsA("Texture")) and state.hidden[object] == nil then\nstate.hidden[object] = object.Transparency\nobject.Transparency = 1\nend\nend\nend\nlocal function hideLegSide(character, side)\nlocal names = {side .. "UpperLeg", side .. "LowerLeg", side .. "Foot", side .. " Leg", side .. "Toe"}\nfor _, name in ipairs(names) do\nlocal part = character:FindFirstChild(name)\nif part and part:IsA("BasePart") then\nif state.hidden[part] == nil then\nstate.hidden[part] = {\nbasePart = true,\nlocalTransparency = part.LocalTransparencyModifier,\ntransparency = part.Transparency,\n}\nelseif type(state.hidden[part]) ~= "table" then\nstate.hidden[part] = {\nbasePart = true,\nlocalTransparency = state.hidden[part],\ntransparency = part.Transparency,\n}\nend\npart.LocalTransparencyModifier = 1\npart.Transparency = 1\nend\nend\nend\nlocal function hideLeftLeg(character)\nhideLegSide(character, "Left")\nend\nlocal function hideRightLeg(character)\nhideLegSide(character, "Right")\nend\nstopHeadless = function()\nif state.headlessConn then\npcall(state.headlessConn.Disconnect, state.headlessConn)\nstate.headlessConn = nil\nend\nif state.headlessLoop then\npcall(task.cancel, state.headlessLoop)\nstate.headlessLoop = nil\nend\nif state.statsLoop then\npcall(task.cancel, state.statsLoop)\nstate.statsLoop = nil\nend\nend\nenforceHeadless = function(character, option)\nstopHeadless()\nif not option or not character or not (option.headless or option.hideLeftLeg or option.hideRightLeg) then return end\nif option.headless then hideOriginalHead(character) end\nif option.hideLeftLeg then hideLeftLeg(character) end\nif option.hideRightLeg then hideRightLeg(character) end\nstate.headlessConn = character.ChildAdded:Connect(function(child)\nif child:IsA("BasePart") and (option.hideLeftLeg or option.hideRightLeg) then\ntask.defer(function()\nif state.enabled and LP.Character==character then\nlocal active=OUTFITS[state.selected]\nif active.hideLeftLeg then hideLeftLeg(character) end\nif active.hideRightLeg then hideRightLeg(character) end end end) end\nif child.Name == "Head" and child:IsA("BasePart") and OUTFITS[state.selected].headless then\ntask.defer(function()\nif state.enabled and LP.Character == character and OUTFITS[state.selected].headless then\npcall(hideOriginalHead, character)\nend\nend)\nend\nend)\nstate.headlessLoop = task.spawn(function()\nwhile state.enabled and LP.Character == character do\nlocal opt = OUTFITS[state.selected]\nif opt and opt.headless then\nlocal head = character:FindFirstChild("Head")\nif head and head:IsA("BasePart") and head.LocalTransparencyModifier < 1 then\npcall(hideOriginalHead, character)\nend\nend\nif opt and opt.hideLeftLeg then\npcall(hideLeftLeg, character)\nend\nif opt and opt.hideRightLeg then\npcall(hideRightLeg, character)\nend\ntask.wait(0.6)\nend\nend)\nend\nenforceStats = function(character)\nif state.statsLoop then\npcall(task.cancel, state.statsLoop)\nstate.statsLoop = nil\nend\nstate.statsLoop = task.spawn(function()\nwhile state.enabled and LP.Character == character do\nlocal humanoid = character:FindFirstChildOfClass("Humanoid")\nif humanoid then\nif state.savedWalkSpeed ~= nil and humanoid.WalkSpeed ~= state.savedWalkSpeed then\nhumanoid.WalkSpeed = state.savedWalkSpeed\nend\nif state.savedJumpPower ~= nil and humanoid.JumpPower ~= state.savedJumpPower then\nhumanoid.JumpPower = state.savedJumpPower\nend\nend\ntask.wait(0.4)\nend\nend)\nend\nlocal function hideOriginalWearables(character, watchForNew)\nfor _, child in ipairs(character:GetChildren()) do\nif child:IsA("Shirt") or child:IsA("Pants") or child:IsA("ShirtGraphic") then\nif not child:GetAttribute("VX7LocalOnly") and state.hidden[child] == nil then\nlocal property = child:IsA("Shirt") and "ShirtTemplate"\nor child:IsA("Pants") and "PantsTemplate"\nor "Graphic"\nstate.hidden[child] = {property = property, value = child[property]}\nchild[property] = ""\nend\nend\nend\nfor _, child in ipairs(character:GetDescendants()) do\nif (child:IsA("Accessory") or child:IsA("Accoutrement")) and not child:GetAttribute("VX7LocalOnly") then\nlocal objects = child:GetDescendants()\nif child:IsA("BasePart") then table.insert(objects, child) end\nfor _, object in ipairs(objects) do\nif object:IsA("BasePart") then\nlocal saved = state.hidden[object]\nif saved == nil then\nstate.hidden[object] = {\nbasePart = true,\nlocalTransparency = object.LocalTransparencyModifier,\ntransparency = object.Transparency,\n}\nelseif type(saved) ~= "table" then\nstate.hidden[object] = {\nbasePart = true,\nlocalTransparency = saved,\ntransparency = object.Transparency,\n}\nend\nobject.LocalTransparencyModifier = 1\nobject.Transparency = 1\nelseif (object:IsA("Decal") or object:IsA("Texture")) and state.hidden[object] == nil then\nstate.hidden[object] = object.Transparency\nobject.Transparency = 1\nelseif (object:IsA("ParticleEmitter") or object:IsA("Trail") or object:IsA("Beam")) and state.hidden[object] == nil then\nstate.hidden[object] = {property = "Enabled", value = object.Enabled}\nobject.Enabled = false\nend\nend\nend\nend\nif watchForNew and not state.wearableConn then\nstate.wearableConn = character.DescendantAdded:Connect(function(object)\nif not state.enabled or not OUTFITS[state.selected].clearOriginalWearables then return end\nif object:IsA("Accessory") or object:IsA("Accoutrement")\nor object:FindFirstAncestorWhichIsA("Accessory")\nor object:FindFirstAncestorWhichIsA("Accoutrement") then\ntask.defer(function()\nif state.enabled and character.Parent then hideOriginalWearables(character, false) end\nend)\nend\nend)\nend\nend\nlocal function loadAssetObjects(assetId)\nlocal insertOk, inserted = pcall(function() return InsertService:LoadAsset(assetId) end)\nif insertOk and inserted then return {inserted}, "InsertService" end\nlocal objectOk, objects = pcall(function() return game:GetObjects("rbxassetid://" .. assetId) end)\nif objectOk and objects and #objects > 0 then return objects, "GetObjects" end\nreturn nil, tostring(inserted or objects or "unknown loading error")\nend\nlocal faceTextureCache = {}\nlocal function resolveFaceTexture(faceId)\nif faceTextureCache[faceId] then return faceTextureCache[faceId] end\nlocal objects = loadAssetObjects(faceId)\nif objects then\nlocal texture\nfor _, root in ipairs(objects) do\nlocal candidates = {root}\nfor _, object in ipairs(root:GetDescendants()) do table.insert(candidates, object) end\nfor _, object in ipairs(candidates) do\nif object:IsA("Decal") or object:IsA("Texture") then\ntexture = object.Texture\nif texture and texture ~= "" then break end\nend\nend\npcall(function() root:Destroy() end)\nif texture and texture ~= "" then break end\nend\nif texture and texture ~= "" then\nfaceTextureCache[faceId] = texture\nreturn texture\nend\nend\nreturn "rbxassetid://" .. tostring(faceId)\nend\nlocal function applyLocalFace(character, faceId)\nlocal head = character:FindFirstChild("Head")\nif not head then return false end\nlocal face = head:FindFirstChild("face") or head:FindFirstChildWhichIsA("Decal")\nif face and not face:IsA("Decal") then face = nil end\nif face then\nif state.hidden[face] == nil then\nstate.hidden[face] = {\nproperties = {Texture = face.Texture, Transparency = face.Transparency},\n}\nend\nelse\nface = Instance.new("Decal")\nface.Name = "face"\nface.Face = Enum.NormalId.Front\nface:SetAttribute("VX7LocalOnly", true)\nface.Parent = head\ntable.insert(state.visuals, face)\nend\nface.Texture = resolveFaceTexture(faceId)\nface.Transparency = 0\nreturn true\nend\nlocal function applyLocalFaceStable(character, faceId)\npcall(applyLocalFace, character, faceId)\nfor _, delayTime in ipairs({0.2, 0.8}) do\ntask.delay(delayTime, function()\nlocal option = OUTFITS[state.selected]\nif state.enabled and LP.Character == character and option and option.face == faceId then\npcall(applyLocalFace, character, faceId)\nend\nend)\nend\nend\nlocal function findCharacterAttachment(character, name)\nfor _, object in ipairs(character:GetDescendants()) do\nif object:IsA("Attachment") and object.Name == name and not object:FindFirstAncestorWhichIsA("Accessory") then\nreturn object\nend\nend\nend\nlocal function sanitizeVisual(container)\nlocal objects = container:GetDescendants()\nif container:IsA("BasePart") then table.insert(objects, container) end\nfor _, object in ipairs(objects) do\nif object:IsA("LuaSourceContainer") then\nobject:Destroy()\nelseif object:IsA("BasePart") then\nobject.Anchored = false\nobject.CanCollide = false\nobject.CanTouch = false\nobject.CanQuery = false\nobject.Massless = true\nobject.CastShadow = false\nelseif object:IsA("JointInstance") and object.Name == "AccessoryWeld" then\nobject:Destroy()\nend\nend\nend\nlocal function weldPart(part, target)\nlocal weld = Instance.new("WeldConstraint")\nweld.Name = "VX7LocalVisualWeld"\nweld.Part0 = target\nweld.Part1 = part\nweld.Parent = part\nend\nlocal function countStackedAccessories(character, attachmentName)\nlocal count = 0\nfor _, visual in ipairs(state.visuals) do\nif visual:IsA("Accessory") then\nlocal h = visual:FindFirstChild("Handle") or visual:FindFirstChildWhichIsA("BasePart", true)\nif h then\nfor _, child in ipairs(h:GetChildren()) do\nif child:IsA("Attachment") and child.Name == attachmentName then\ncount = count + 1\nbreak\nend\nend\nend\nend\nend\nreturn count\nend\nlocal function attachAccessoryLocal(accessory, character, rootPart, assetId)\nlocal handle = accessory:FindFirstChild("Handle") or accessory:FindFirstChildWhichIsA("BasePart", true)\nif not handle then return false end\nsanitizeVisual(accessory)\naccessory.Name = "VX7_LocalOutfit_" .. tostring(assetId)\naccessory:SetAttribute("VX7AssetId", assetId)\naccessory:SetAttribute("VX7LocalOnly", true)\nlocal option=OUTFITS[state.selected]\nlocal slot=option and option.accessorySlots and option.accessorySlots[assetId]\nif slot then pcall(function() accessory.AccessoryType=slot end) end\naccessory.Parent = character\nlocal sourceAttachment\nfor _, child in ipairs(handle:GetChildren()) do\nif child:IsA("Attachment") and findCharacterAttachment(character, child.Name) then\nsourceAttachment = child\nbreak\nend\nend\nlocal targetAttachment = sourceAttachment and findCharacterAttachment(character, sourceAttachment.Name)\nlocal targetPart = targetAttachment and targetAttachment.Parent\nif targetAttachment and targetPart and targetPart:IsA("BasePart") then\nhandle.CFrame = targetAttachment.WorldCFrame * sourceAttachment.CFrame:Inverse()\nlocal stacked = countStackedAccessories(character, sourceAttachment.Name)\nif stacked > 0 then\nhandle.CFrame = handle.CFrame * CFrame.new(0, stacked * 0.15, 0)\nend\nelse\ntargetPart = character:FindFirstChild("LowerTorso")\nor character:FindFirstChild("Torso")\nor rootPart\nif not targetPart then accessory:Destroy(); return false end\nhandle.CFrame = rootPart.CFrame\nend\nweldPart(handle, targetPart)\ntable.insert(state.visuals, accessory)\nreturn true\nend\nlocal function attachLooseVisual(rootObject, character, rootPart, assetId, textureId, targetPart)\nlocal clone = rootObject:Clone()\nsanitizeVisual(clone)\nclone.Name = "VX7_LocalOutfit_" .. tostring(assetId)\nclone:SetAttribute("VX7AssetId", assetId)\nclone.Parent = character\nlocal parts = {}\nif clone:IsA("BasePart") then table.insert(parts, clone) end\nfor _, object in ipairs(clone:GetDescendants()) do\nif object:IsA("BasePart") then table.insert(parts, object) end\nend\nif #parts == 0 then clone:Destroy(); return false end\nlocal anchor = targetPart or rootPart\nif textureId then\nfor _, part in ipairs(parts) do\nif part:IsA("MeshPart") then\npcall(function() part.TextureID = "rbxassetid://" .. tostring(textureId) end)\nend\nend\nend\nlocal pivot = clone:IsA("Model") and clone:GetPivot() or parts[1].CFrame\nfor _, part in ipairs(parts) do\nlocal offset = pivot:ToObjectSpace(part.CFrame)\npart.CFrame = anchor.CFrame * offset\nweldPart(part, anchor)\nend\ntable.insert(state.visuals, clone)\nreturn true\nend\nlocal function attachClassicClothingLocal(rootObject, character, assetId)\nlocal candidates = {}\nif rootObject:IsA("Shirt") or rootObject:IsA("Pants") or rootObject:IsA("ShirtGraphic") then\ntable.insert(candidates, rootObject)\nend\nfor _, object in ipairs(rootObject:GetDescendants()) do\nif object:IsA("Shirt") or object:IsA("Pants") or object:IsA("ShirtGraphic") then\ntable.insert(candidates, object)\nend\nend\nlocal added = 0\nfor _, source in ipairs(candidates) do\nfor _, existing in ipairs(character:GetChildren()) do\nif existing.ClassName == source.ClassName and not existing:GetAttribute("VX7LocalOnly") then\nlocal property = existing:IsA("Shirt") and "ShirtTemplate"\nor existing:IsA("Pants") and "PantsTemplate"\nor "Graphic"\nstate.hidden[existing] = {property = property, value = existing[property]}\nexisting[property] = ""\nend\nend\nlocal clone = source:Clone()\nclone.Name = "VX7_LocalClothing_" .. tostring(assetId)\nclone:SetAttribute("VX7AssetId", assetId)\nclone:SetAttribute("VX7LocalOnly", true)\nclone.Parent = character\ntable.insert(state.visuals, clone)\nadded = added + 1\nend\nreturn added\nend\nlocal function attachBodyPartsLocal(rootObject, character, assetId, textureId)\nlocal holder = Instance.new("Model")\nholder.Name = "VX7_LocalBody_" .. tostring(assetId)\nholder:SetAttribute("VX7AssetId", assetId)\nholder:SetAttribute("VX7LocalOnly", true)\nholder.Parent = character\nlocal bodyColors = rootObject:FindFirstChildOfClass("BodyColors")\nlocal colorProperties = {\nHead = "HeadColor", UpperTorso = "TorsoColor", LowerTorso = "TorsoColor", Torso = "TorsoColor",\nLeftUpperArm = "LeftArmColor", LeftLowerArm = "LeftArmColor", LeftHand = "LeftArmColor", ["Left Arm"] = "LeftArmColor",\nRightUpperArm = "RightArmColor", RightLowerArm = "RightArmColor", RightHand = "RightArmColor", ["Right Arm"] = "RightArmColor",\nLeftUpperLeg = "LeftLegColor", LeftLowerLeg = "LeftLegColor", LeftFoot = "LeftLegColor", ["Left Leg"] = "LeftLegColor",\nRightUpperLeg = "RightLegColor", RightLowerLeg = "RightLegColor", RightFoot = "RightLegColor", ["Right Leg"] = "RightLegColor",\n}\nlocal added = 0\nlocal candidates = {}\nif rootObject:IsA("BasePart") then table.insert(candidates, rootObject) end\nfor _, object in ipairs(rootObject:GetDescendants()) do\nif object:IsA("BasePart") and not object:FindFirstAncestorWhichIsA("Accessory") then\ntable.insert(candidates, object)\nend\nend\nfor _, source in ipairs(candidates) do\nlocal partName = source.Name\nif BODY_PART_NAMES[partName] then\nlocal target = character:FindFirstChild(partName)\nif not target then\nlocal alias = PART_NAME_ALIASES[partName]\nif alias then target = character:FindFirstChild(alias) end\nend\nif target and target:IsA("BasePart") then\nlocal clone = source:Clone()\nfor _, child in ipairs(clone:GetDescendants()) do\nif child:IsA("JointInstance") or child:IsA("Constraint") or child:IsA("LuaSourceContainer") then\nchild:Destroy()\nend\nend\nsanitizeVisual(clone)\nclone.Name = source.Name\nif clone:IsA("MeshPart") and textureId then\npcall(function() clone.TextureID = "rbxassetid://" .. tostring(textureId) end)\nend\nif bodyColors and colorProperties[source.Name] then\npcall(function() clone.Color = bodyColors[colorProperties[source.Name]].Color end)\nend\nclone.CFrame = target.CFrame\nclone.Parent = holder\nweldPart(clone, target)\nadded = added + 1\nend\nend\nend\nif added == 0 then holder:Destroy(); return 0 end\ntable.insert(state.visuals, holder)\nreturn added\nend\nlocal assetInfoCache = {}\nlocal ASSET_INFO_CACHE_FILE="vx7/Vx7SkinPreviewAssets.json"\npcall(function()\nif isfile and readfile and isfile(ASSET_INFO_CACHE_FILE) then\nlocal decoded=HttpService:JSONDecode(readfile(ASSET_INFO_CACHE_FILE))\nif type(decoded)=="table" then for id,assetType in pairs(decoded) do\nlocal numericId=tonumber(id);local numericType=tonumber(assetType)\nif numericId and numericType then assetInfoCache[numericId]=numericType end end end end end)\nlocal assetInfoSaveQueued=false\nlocal function saveAssetInfoCache()\nif assetInfoSaveQueued or not writefile then return end\nassetInfoSaveQueued=true;task.delay(.4,function()\nassetInfoSaveQueued=false;pcall(function()\nlocal encoded={};for id,assetType in pairs(assetInfoCache) do encoded[tostring(id)]=assetType end\nwritefile(ASSET_INFO_CACHE_FILE,HttpService:JSONEncode(encoded)) end) end) end\nlocal bodyPropertyByType = {\n[17] = "Head", [27] = "Torso", [28] = "RightArm",\n[29] = "LeftArm", [30] = "LeftLeg", [31] = "RightLeg", [79] = "Head",\n}\nlocal bodyPartAnchorNames = {\n[17] = {"Head"}, [79] = {"Head"},\n[27] = {"UpperTorso", "Torso"},\n[28] = {"RightUpperArm", "Right Arm"},\n[29] = {"LeftUpperArm", "Left Arm"},\n[30] = {"LeftUpperLeg", "Left Leg"},\n[31] = {"RightUpperLeg", "Right Leg"},\n}\nlocal accessoryTypeByAssetType = {\n[8] = Enum.AccessoryType.Hat,\n[41] = Enum.AccessoryType.Hair,\n[42] = Enum.AccessoryType.Face,\n[43] = Enum.AccessoryType.Neck,\n[44] = Enum.AccessoryType.Shoulder,\n[45] = Enum.AccessoryType.Front,\n[46] = Enum.AccessoryType.Back,\n[47] = Enum.AccessoryType.Waist,\n[64] = Enum.AccessoryType.TShirt,\n[65] = Enum.AccessoryType.Shirt,\n[66] = Enum.AccessoryType.Pants,\n[67] = Enum.AccessoryType.Jacket,\n[68] = Enum.AccessoryType.Sweater,\n[69] = Enum.AccessoryType.Shorts,\n[70] = Enum.AccessoryType.LeftShoe,\n[71] = Enum.AccessoryType.RightShoe,\n[72] = Enum.AccessoryType.DressSkirt,\n[76] = Enum.AccessoryType.Eyebrow,\n[77] = Enum.AccessoryType.Eyelash,\n}\nlocal function getAssetTypeId(assetId)\nif assetInfoCache[assetId] then return assetInfoCache[assetId] end\nlocal ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, assetId, Enum.InfoType.Asset)\nif ok and info and info.AssetTypeId then\nassetInfoCache[assetId] = info.AssetTypeId\nsaveAssetInfoCache()\nreturn info.AssetTypeId\nend\nend\nlocal accessoryDescriptionProperties = {\n"BackAccessory", "FaceAccessory", "FrontAccessory", "HairAccessory",\n"HatAccessory", "NeckAccessory", "ShouldersAccessory", "WaistAccessory",\n"TShirtAccessory", "ShirtAccessory", "PantsAccessory", "JacketAccessory",\n"SweaterAccessory", "ShortsAccessory", "DressSkirtAccessory",\n"EyebrowAccessory", "EyelashAccessory",\n}\nlocal function createDirectDescription(option, humanoid)\nlocal directOutfitId = option.outfitId\nlocal completeOutfitDescription\nif directOutfitId then\nlocal ok, outfitDescription = pcall(\nPlayers.GetHumanoidDescriptionFromOutfitId,\nPlayers,\ndirectOutfitId\n)\nif not ok or not outfitDescription then return nil end\ncompleteOutfitDescription = outfitDescription\nif not option.items and not option.face and not option.head then return outfitDescription end\nend\nlocal source = completeOutfitDescription or state.originalDescription\nif not source then\nlocal ok, applied = pcall(function() return humanoid:GetAppliedDescription() end)\nif not ok or not applied then return nil end\nsource = applied\nend\nlocal description = source:Clone()\nif completeOutfitDescription then completeOutfitDescription:Destroy() end\nif not directOutfitId then\ndescription.Shirt = 0\ndescription.Pants = 0\ndescription.GraphicTShirt = 0\nfor _, property in ipairs(accessoryDescriptionProperties) do\npcall(function() description[property] = "" end)\nend\npcall(function() description:SetAccessories({}, true) end)\nend\nlocal accessories = {}\nif directOutfitId then\npcall(function() accessories = description:GetAccessories(true) end)\nend\nlocal allItems = {}\nfor _, id in ipairs(option.bodyItems or {}) do table.insert(allItems, id) end\nfor _, id in ipairs(option.items or {}) do table.insert(allItems, id) end\nfor _, id in ipairs(allItems) do\nlocal assetTypeId = getAssetTypeId(id)\nif not assetTypeId then description:Destroy(); return nil end\nlocal bodyProperty = bodyPropertyByType[assetTypeId]\nlocal accessoryType = accessoryTypeByAssetType[assetTypeId]\nif bodyProperty then\ndescription[bodyProperty] = id\nelseif assetTypeId == 11 then\ndescription.Shirt = id\nelseif assetTypeId == 12 then\ndescription.Pants = id\nelseif assetTypeId == 1 then\ndescription.GraphicTShirt = id\nelseif assetTypeId == 18 then\ndescription.Face = id\nelseif accessoryType then\nlocal accessory = {\nAssetId = id,\nAccessoryType = accessoryType,\nOrder = #accessories + 1,\n}\nif assetTypeId >= 64 and assetTypeId <= 72 then\naccessory.IsLayered = true\naccessory.Puffiness = option.layeredPuffiness or 0\nend\ntable.insert(accessories, accessory)\nelse\ndescription:Destroy()\nreturn nil\nend\nend\nif option.face then\nlocal faceTypeId = getAssetTypeId(option.face)\nlocal faceBodyProperty = faceTypeId and bodyPropertyByType[faceTypeId]\nlocal faceAccessoryType = faceTypeId and accessoryTypeByAssetType[faceTypeId]\nif option.faceMode == "decal" then\nif faceTypeId == 18 then description.Face = option.face end\nelseif faceBodyProperty then\ndescription[faceBodyProperty] = option.face\nelseif faceAccessoryType then\ntable.insert(accessories, {\nAssetId = option.face,\nAccessoryType = faceAccessoryType,\nOrder = #accessories + 1,\n})\nelseif faceTypeId == 18 then\ndescription.Face = option.face\nend\nend\nif option.head then description.Head = option.head end\nfor property, value in pairs(option.scales or {}) do\npcall(function() description[property] = value end)\nend\nif option.skinColor then\nfor _, property in ipairs({"HeadColor", "LeftArmColor", "RightArmColor", "LeftLegColor", "RightLegColor", "TorsoColor"}) do\ndescription[property] = option.skinColor\nend\nend\nif #accessories > 0 then\nlocal ok = pcall(function() description:SetAccessories(accessories, true) end)\nif not ok then description:Destroy(); return nil end\nend\nreturn description\nend\nlocal statusText\nlocal function setStatus(text, good)\nif not statusText or not statusText.Parent then return end\nstatusText.Text = text\nstatusText.TextColor3 = good and Color3.fromRGB(215, 255, 222) or Color3.fromRGB(190, 190, 198)\nend\nlocal function applyOutfit()\nlocal character, humanoid, rootPart = currentCharacter()\nif not character or not humanoid or not rootPart then setStatus("Character not found", false); return false end\nif state.descriptionCharacter ~= character or not state.originalDescription then\nstate.descriptionCharacter = character\nstate.originalDescription = nil\nlocal ok, applied = pcall(function() return humanoid:GetAppliedDescription() end)\nif ok and applied then state.originalDescription = applied:Clone() end\nend\nclearVisuals()\nsetStatus("Loading local visual...", false)\nlocal option = OUTFITS[state.selected]\nlocal assetId = option.id or option.outfitId\nstate.skipDescriptionRestore=option.preserveRig==true\nif option.forceBodyParts or option.localOnly then\nsetStatus("Local visual only (no rig change)...", false)\nend\nif (option.bodyItems or option.items or option.outfitId) and not option.forceBodyParts and not option.localOnly then\nsetStatus(option.outfitId and "Loading complete outfit..." or "Applying outfit and complexion...", false)\nlocal description = createDirectDescription(option, humanoid)\nif description then\nlocal savedHead = character:FindFirstChild("Head")\nlocal savedHealth = humanoid.Health\nstate.savedWalkSpeed = humanoid.WalkSpeed\nstate.savedJumpPower = humanoid.JumpPower\nlocal savedCFrame = rootPart.CFrame\nlocal savedVelocity = rootPart.AssemblyLinearVelocity\nlocal ok = pcall(function() humanoid:ApplyDescription(description) end)\nif not ok then ok = pcall(function() humanoid:ApplyDescriptionReset(description) end) end\ndescription:Destroy()\nif ok then\nlocal currentHumanoid = character:FindFirstChildOfClass("Humanoid")\nlocal currentRoot = character:FindFirstChild("HumanoidRootPart")\nif currentHumanoid and savedHealth > 0 then\ncurrentHumanoid.Health = math.min(savedHealth, currentHumanoid.MaxHealth)\nend\nif currentRoot then\ncurrentRoot.CFrame = savedCFrame\ncurrentRoot.AssemblyLinearVelocity = savedVelocity\ncurrentRoot.AssemblyAngularVelocity = Vector3.zero\nend\nif option.face then\nlocal faceTypeId = getAssetTypeId(option.face)\nif option.faceMode == "decal" or not faceTypeId or faceTypeId == 18 then\napplyLocalFaceStable(character, option.face)\nend\nend\nstate.enabled = true\nenforceStats(character)\nenforceHeadless(character, option)\nif option.hideLeftLeg then hideLeftLeg(character) end\nif option.hideRightLeg then hideRightLeg(character) end\nif option.head and character:FindFirstChild("Head") == savedHead then\nhideOriginalHead(character)\nend\nsetStatus(option.label .. " applied - native avatar method", true)\nreturn true\nend\nend\nsetStatus("Native apply failed; using visual fallback...", false)\nend\nlocal assetIds = {}\nfor _, id in ipairs(option.items or {}) do table.insert(assetIds, id) end\nif option.head then table.insert(assetIds, option.head) end\nif #assetIds == 0 and assetId and not option.outfitId then table.insert(assetIds, assetId) end\nlocal fallbackFaceType = option.face and getAssetTypeId(option.face)\nlocal faceIsAccessory = option.faceMode ~= "decal"\nand fallbackFaceType\nand accessoryTypeByAssetType[fallbackFaceType] ~= nil\nif faceIsAccessory then table.insert(assetIds, option.face) end\nlocal attached, expected = 0, 0\nlocal lastError\nexpected = expected + (option.face and not faceIsAccessory and 1 or 0)\nfor _, currentAssetId in ipairs(assetIds) do\nlocal objects, method = loadAssetObjects(currentAssetId)\nif objects then\nfor _, loadedRoot in ipairs(objects) do\nlocal rootAttached = false\nlocal bodyPartsAttached = false\nlocal classics = {}\nif loadedRoot:IsA("Shirt") or loadedRoot:IsA("Pants") or loadedRoot:IsA("ShirtGraphic") then\ntable.insert(classics, loadedRoot)\nend\nfor _, object in ipairs(loadedRoot:GetDescendants()) do\nif object:IsA("Shirt") or object:IsA("Pants") or object:IsA("ShirtGraphic") then\ntable.insert(classics, object)\nend\nend\nlocal accessories = {}\nif loadedRoot:IsA("Accessory") then\ntable.insert(accessories, loadedRoot)\nelse\nfor _, object in ipairs(loadedRoot:GetDescendants()) do\nif object:IsA("Accessory") then table.insert(accessories, object:Clone()) end\nend\nend\nlocal assetTypeId = getAssetTypeId(currentAssetId)\nlocal isBodyPartAsset = assetTypeId ~= nil and bodyPropertyByType[assetTypeId] ~= nil\nlocal bodyCandidates = 0\nlocal wantsBodyParts = not loadedRoot:IsA("Accessory")\nand (option.hideOriginal or option.hideOriginalHead or currentAssetId == option.head or (option.forceBodyParts and isBodyPartAsset))\nif wantsBodyParts then\nlocal candidates = {}\nif loadedRoot:IsA("BasePart") then table.insert(candidates, loadedRoot) end\nfor _, object in ipairs(loadedRoot:GetDescendants()) do\nif object:IsA("BasePart") and not object:FindFirstAncestorWhichIsA("Accessory") then\ntable.insert(candidates, object)\nend\nend\nfor _, object in ipairs(candidates) do\nif BODY_PART_NAMES[object.Name] or PART_NAME_ALIASES[object.Name] then bodyCandidates = bodyCandidates + 1 end\nend\nend\nexpected = expected + #classics + #accessories + bodyCandidates\nif #accessories == 0 and #classics == 0 and bodyCandidates == 0 then expected = expected + 1 end\nif #classics > 0 then\nlocal ok, result = pcall(attachClassicClothingLocal, loadedRoot, character, currentAssetId)\nif ok and result and result > 0 then attached = attached + result; rootAttached = true end\nend\nif wantsBodyParts and bodyCandidates > 0 then\nlocal ok, result = pcall(attachBodyPartsLocal, loadedRoot, character, currentAssetId, option.headTexture)\nif ok and result and result > 0 then\nattached = attached + result\nrootAttached = true\nbodyPartsAttached = true\nend\nend\nfor _, accessory in ipairs(accessories) do\nlocal ok, result = pcall(attachAccessoryLocal, accessory, character, rootPart, currentAssetId)\nif ok and result then\nattached = attached + 1\nrootAttached = true\nelse\npcall(function() accessory:Destroy() end)\nend\nend\nif not rootAttached and not bodyPartsAttached and #accessories == 0 and #classics == 0 then\nlocal headAnchor = character:FindFirstChild("Head")\nlocal anchor = rootPart\nif currentAssetId == option.head then\nanchor = headAnchor\nelseif isBodyPartAsset then\nlocal anchorNames = bodyPartAnchorNames[assetTypeId]\nif anchorNames then\nfor _, name in ipairs(anchorNames) do\nlocal target = character:FindFirstChild(name)\nif target and target:IsA("BasePart") then anchor = target; break end\nend\nend\nend\nlocal ok, result = pcall(attachLooseVisual, loadedRoot, character, rootPart, currentAssetId, option.headTexture, anchor)\nif ok and result then attached = attached + 1 end\nend\nif loadedRoot.Parent == nil and not table.find(state.visuals, loadedRoot) then\npcall(function() loadedRoot:Destroy() end)\nend\nend\nelse\nlastError = method\nend\nend\nlocal faceApplied = false\nif option.face and not faceIsAccessory then\nlocal ok, result = pcall(applyLocalFace, character, option.face)\nfaceApplied = ok and result == true\nend\nlocal headlessApplied = false\nif option.headless then\nenforceHeadless(character, option)\nheadlessApplied = true\nend\nlocal legApplied = false\nif option.hideLeftLeg then\nhideLeftLeg(character)\nlegApplied = true\nend\nif option.hideRightLeg then\nhideRightLeg(character)\nlegApplied = true\nend\nlocal totalItems = expected\nlocal loadedItems = attached + (faceApplied and 1 or 0)\nstate.enabled = attached > 0 or faceApplied or headlessApplied or legApplied\nif state.enabled then\nif option.preserveRig and (option.hideLeftLeg or option.hideRightLeg) then enforceHeadless(character,option) end\nif option.hideOriginal then hideOriginalBody(character) end\nif option.hideOriginalHead then hideOriginalHead(character) end\nif option.head then hideOriginalHead(character) end\nif option.clearOriginalWearables then hideOriginalWearables(character, true) end\nsetStatus(string.format("%s fallback - %d/%d items", option.label, loadedItems, totalItems), loadedItems == totalItems)\nelse\nsetStatus("Could not attach outfit - " .. tostring(lastError or "no 3D parts"), false)\nend\nreturn state.enabled\nend\nlocal function restoreOriginalDescription()\nlocal description = state.originalDescription\nlocal character = LP.Character\nlocal humanoid = character and character:FindFirstChildOfClass("Humanoid")\nif description and humanoid and character == state.descriptionCharacter and not state.skipDescriptionRestore then\nlocal clone = description:Clone()\nlocal ok = pcall(function() humanoid:ApplyDescription(clone) end)\nif not ok then pcall(function() humanoid:ApplyDescriptionReset(clone) end) end\nclone:Destroy()\nend\nif state.originalDescription then state.originalDescription:Destroy() end\nstate.originalDescription = nil\nstate.descriptionCharacter = nil\nstate.skipDescriptionRestore=false\nend\nlocal function removeOutfit()\nstate.enabled = false\nclearVisuals()\nrestoreOriginalDescription()\nsetStatus("Local visual removed", true)\nend\nreturn {\noutfits = OUTFITS,\napply = function(index)\nstate.selected = math.clamp(math.floor(tonumber(index) or 1), 1, #OUTFITS)\nreturn applyOutfit()\nend,\nremove = removeOutfit,\ndescription = function(index)\nlocal character = LP.Character\nlocal humanoid = character and character:FindFirstChildOfClass("Humanoid")\nlocal option = OUTFITS[math.clamp(math.floor(tonumber(index) or 1), 1, #OUTFITS)]\nif not humanoid or not option then return nil end\nlocal strict = createDirectDescription(option, humanoid)\nif strict then return strict end\nlocal ok, applied = pcall(function() return humanoid:GetAppliedDescription() end)\nif not ok or not applied then return nil end\nlocal description = applied:Clone(); applied:Destroy()\ndescription.Shirt=0; description.Pants=0; description.GraphicTShirt=0\nfor _,property in ipairs(accessoryDescriptionProperties) do pcall(function() description[property]="" end) end\npcall(function() description:SetAccessories({},true) end)\nlocal accessories={}; local all={}\nfor _,id in ipairs(option.bodyItems or {}) do table.insert(all,id) end\nfor _,id in ipairs(option.items or {}) do table.insert(all,id) end\nfor _,id in ipairs(all) do\nlocal assetTypeId=getAssetTypeId(id); local bodyProperty=assetTypeId and bodyPropertyByType[assetTypeId]; local accessoryType=assetTypeId and accessoryTypeByAssetType[assetTypeId]\nif bodyProperty then description[bodyProperty]=id elseif assetTypeId==11 then description.Shirt=id elseif assetTypeId==12 then description.Pants=id elseif assetTypeId==1 then description.GraphicTShirt=id elseif assetTypeId==18 then description.Face=id elseif accessoryType then\ntable.insert(accessories,{AssetId=id,AccessoryType=accessoryType,Order=#accessories+1,IsLayered=assetTypeId>=64 and assetTypeId<=72,Puffiness=option.layeredPuffiness or 0}) end\nend\nif option.face then local faceType=getAssetTypeId(option.face); if faceType==18 then description.Face=option.face elseif faceType and bodyPropertyByType[faceType] then description[bodyPropertyByType[faceType]]=option.face elseif faceType and accessoryTypeByAssetType[faceType] then table.insert(accessories,{AssetId=option.face,AccessoryType=accessoryTypeByAssetType[faceType],Order=#accessories+1}) end end\nif option.head then description.Head=option.head end\nfor property,value in pairs(option.scales or {}) do pcall(function() description[property]=value end) end\nif #accessories>0 then pcall(function() description:SetAccessories(accessories,true) end) end\nreturn description\nend,\npreviewModel = function(index)\nlocal option=OUTFITS[math.clamp(math.floor(tonumber(index) or 1),1,#OUTFITS)]; local character=LP.Character\nif not option or not character then return nil end\nlocal oldArchivable=character.Archivable; character.Archivable=true; local ok,clone=pcall(function() return character:Clone() end); character.Archivable=oldArchivable\nif not ok or not clone then return nil end\nfor _,child in ipairs(clone:GetChildren()) do\nif child:IsA("Accessory") or child:IsA("Accoutrement") or child:IsA("Shirt") or child:IsA("Pants") or child:IsA("ShirtGraphic") or child:IsA("CharacterMesh") or child:IsA("Tool") then child:Destroy() end\nend\nfor _,object in ipairs(clone:GetDescendants()) do if object:IsA("LuaSourceContainer") then object:Destroy() elseif object:IsA("BasePart") then object.Transparency=object.Name=="HumanoidRootPart" and 1 or 0; object.LocalTransparencyModifier=0 end end\nlocal root=clone:FindFirstChild("HumanoidRootPart") or clone:FindFirstChild("LowerTorso") or clone:FindFirstChild("Torso")\nif not root then clone:Destroy(); return nil end\nlocal savedVisuals,savedHidden,savedWearable=state.visuals,state.hidden,state.wearableConn; state.visuals={}; state.hidden={}; state.wearableConn=nil\nlocal ids={}; for _,id in ipairs(option.bodyItems or {}) do table.insert(ids,id) end; for _,id in ipairs(option.items or {}) do table.insert(ids,id) end\nif option.head then table.insert(ids,option.head) end; if option.face and option.faceMode~="decal" then table.insert(ids,option.face) end\nfor _,id in ipairs(ids) do\nlocal objects=loadAssetObjects(id)\nif objects then for _,loadedRoot in ipairs(objects) do\npcall(attachClassicClothingLocal,loadedRoot,clone,id)\nlocal accessories={}; if loadedRoot:IsA("Accessory") then table.insert(accessories,loadedRoot) else for _,object in ipairs(loadedRoot:GetDescendants()) do if object:IsA("Accessory") then table.insert(accessories,object:Clone()) end end end\nfor _,accessory in ipairs(accessories) do pcall(attachAccessoryLocal,accessory,clone,root,id) end\nlocal isBody=table.find(option.bodyItems or {},id)~=nil or id==option.head\nif isBody then pcall(attachBodyPartsLocal,loadedRoot,clone,id,option.headTexture) end\nif loadedRoot.Parent and not table.find(state.visuals,loadedRoot) then pcall(function() loadedRoot:Destroy() end) end\nend end\nend\nstate.visuals,state.hidden,state.wearableConn=savedVisuals,savedHidden,savedWearable\nif option.face and option.faceMode=="decal" then local head=clone:FindFirstChild("Head"); if head then local face=head:FindFirstChild("face") or head:FindFirstChildWhichIsA("Decal"); if not face then face=Instance.new("Decal"); face.Name="face"; face.Face=Enum.NormalId.Front; face.Parent=head end; face.Texture=resolveFaceTexture(option.face); face.Transparency=0 end end\nif option.headless or option.hideOriginalHead then local head=clone:FindFirstChild("Head"); if head then head.Transparency=1; for _,v in ipairs(head:GetDescendants()) do if v:IsA("Decal") or v:IsA("Texture") then v.Transparency=1 end end end end\nif option.hideRightLeg then for _,name in ipairs({"RightUpperLeg","RightLowerLeg","RightFoot","Right Leg"}) do local part=clone:FindFirstChild(name); if part then part.Transparency=1 end end end\nreturn clone\nend,\ncleanup = function()\nstate.enabled = false\nclearVisuals()\nrestoreOriginalDescription()\nend,\n}\n'
+					'local Players = game:GetService("Players")\nlocal UIS = game:GetService("UserInputService")\nlocal TweenService = game:GetService("TweenService")\nlocal InsertService = game:GetService("InsertService")\nlocal MarketplaceService = game:GetService("MarketplaceService")\nlocal HttpService = game:GetService("HttpService")\nlocal huiOk, huiResult = pcall(function() return gethui and gethui() end)\nlocal CoreGui = huiOk and huiResult or game:GetService("CoreGui")\nlocal LP = Players.LocalPlayer\nlocal OUTFITS = {\n{\nid = 10997283529,\nlabel = "ALIEN",\nhideOriginal = false,\nhideOriginalHead = true,\nclearOriginalWearables = true,\nbodyItems = {115566893133129, 103980259507115, 109790632200416, 112532740065682, 120301257476322},\nitems = {10997283529, 125085889448130},\n},\n{\nlabel = "OUTFIT",\nhideOriginal = false,\nclearOriginalWearables = true,\nbodyItems = {115566893133129, 103980259507115, 109790632200416, 112532740065682, 120301257476322},\nitems = {125157548394108, 123231522991173, 74827642361405},\n},\n{\nlabel = "OUTFIT 2",\nhideOriginal = false,\nclearOriginalWearables = true,\nbodyItems = {115566893133129, 103980259507115, 109790632200416, 112532740065682, 120301257476322},\nscales = {HeightScale = 1, WidthScale = 0.85, DepthScale = 0.88, HeadScale = 0.95, BodyTypeScale = 1, ProportionScale = 0.85},\nface = 86109936998865,\nfaceMode = "decal",\nitems = {136644276218918, 132022106987543, 131740907052260},\n},\n{\nlabel = "OUTFIT 3",\nhideOriginal = false,\nheadless = true,\nclearOriginalWearables = true,\nbodyItems = {115566893133129, 103980259507115, 109790632200416, 112532740065682, 120301257476322},\nscales = {HeightScale = 1, WidthScale = 0.82, DepthScale = 0.85, HeadScale = 0.95, BodyTypeScale = 1, ProportionScale = 0.9},\nlayeredPuffiness = 0,\nitems = {119331031817124, 84952305140948},\n},\n{\nlabel = "OUTFIT 4",\nhideOriginal = false,\nheadless = true,\nclearOriginalWearables = true,\nbodyItems = {115566893133129, 103980259507115, 109790632200416, 112532740065682, 120301257476322},\nscales = {HeightScale = 1, WidthScale = 0.82, DepthScale = 0.85, HeadScale = 0.95, BodyTypeScale = 1, ProportionScale = 0.9},\nlayeredPuffiness = 0,\nitems = {18902416696, 17739456422, 116750288839357, 12842417046, 122223069519702},\n},\n{\nlabel = "OUTFIT 5",\nhideOriginal = false,\nclearOriginalWearables = true,\nitems = {13935333090, 16110951997, 10632503818},\n},\n{\nlabel = "OUTFIT 6",\nhideOriginal = false,\nheadless = true,\nclearOriginalWearables = true,\nitems = {74891470, 4390891467, 91274263831244, 128424248603010, 91151766440767, 17044638424},\n},\n{\nlabel = "Cyro",\nhideOriginal = false,\nheadless = true,\nhideRightLeg = true,\nlocalOnly = true,\nclearOriginalWearables = true,\nitems = {76479271580913, 1402432199, 140627490971265, 128912609563885, 17449551560, 5796531729, 139607718},\n},\n{\nlabel = "NEW SKIN",\nlocalOnly = true,\npreserveRig = true,\nhideOriginal = false,\nhideLeftLeg = true,\nhideRightLeg = true,\nclearOriginalWearables = true,\nitems = {70414871864071,14863917259,133498027006138,82277826177074},\naccessorySlots = {[70414871864071]=Enum.AccessoryType.Waist,[14863917259]=Enum.AccessoryType.Neck,\n[133498027006138]=Enum.AccessoryType.Shoulder,[82277826177074]=Enum.AccessoryType.Sweater},\n},\n}\nlocal BODY_PART_NAMES = {\nHead = true, UpperTorso = true, LowerTorso = true, Torso = true,\nLeftUpperArm = true, LeftLowerArm = true, LeftHand = true,\nRightUpperArm = true, RightLowerArm = true, RightHand = true,\nLeftUpperLeg = true, LeftLowerLeg = true, LeftFoot = true,\nRightUpperLeg = true, RightLowerLeg = true, RightFoot = true,\n["Left Arm"] = true, ["Right Arm"] = true,\n["Left Leg"] = true, ["Right Leg"] = true,\n}\nlocal PART_NAME_ALIASES = {\n["Korblox-Deathspeaker-Right-Leg"] = "RightUpperLeg",\n}\nlocal state = {\nenabled = false,\nselected = 1,\nvisuals = {},\nhidden = {},\nwearableConn = nil,\nheadlessConn = nil,\nheadlessLoop = nil,\nstatsLoop = nil,\nsavedWalkSpeed = nil,\nsavedJumpPower = nil,\noriginalDescription = nil,\ndescriptionCharacter = nil,\nconnections = {},\n}\nlocal function currentCharacter()\nlocal character = LP.Character or LP.CharacterAdded:Wait()\nlocal humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 8)\nlocal root = character:FindFirstChild("HumanoidRootPart") or character:WaitForChild("HumanoidRootPart", 8)\nreturn character, humanoid, root\nend\nlocal function restoreOriginalBody()\nfor object, saved in pairs(state.hidden) do\nif object and object.Parent then\npcall(function()\nif type(saved) == "table" and saved.basePart then\nobject.LocalTransparencyModifier = saved.localTransparency\nobject.Transparency = saved.transparency\nelseif type(saved) == "table" and saved.properties then\nfor property, value in pairs(saved.properties) do object[property] = value end\nelseif type(saved) == "table" and saved.property then\nobject[saved.property] = saved.value\nelseif object:IsA("BasePart") then\nobject.LocalTransparencyModifier = saved\nelseif object:IsA("Decal") or object:IsA("Texture") then\nobject.Transparency = saved\nend\nend)\nend\nend\nstate.hidden = {}\nend\nlocal stopHeadless\nlocal enforceHeadless\nlocal function clearVisuals()\nstopHeadless()\nif state.wearableConn then\nstate.wearableConn:Disconnect()\nstate.wearableConn = nil\nend\nfor _, object in ipairs(state.visuals) do\nif object and object.Parent then pcall(function() object:Destroy() end) end\nend\nstate.visuals = {}\nrestoreOriginalBody()\nend\nlocal function belongsToLocalVisual(object)\nfor _, visual in ipairs(state.visuals) do\nif object == visual or object:IsDescendantOf(visual) then return true end\nend\nreturn false\nend\nlocal function hideOriginalBody(character)\nrestoreOriginalBody()\nfor _, object in ipairs(character:GetDescendants()) do\nif not belongsToLocalVisual(object) then\nif object:IsA("BasePart") then\nstate.hidden[object] = object.LocalTransparencyModifier\nobject.LocalTransparencyModifier = 1\nelseif object:IsA("Decal") or object:IsA("Texture") then\nstate.hidden[object] = object.Transparency\nobject.Transparency = 1\nend\nend\nend\nend\nlocal function hideOriginalHead(character)\nlocal head = character:FindFirstChild("Head")\nif not head or not head:IsA("BasePart") then return end\nif state.hidden[head] == nil then\nstate.hidden[head] = {\nbasePart = true,\nlocalTransparency = head.LocalTransparencyModifier,\ntransparency = head.Transparency,\n}\nelseif type(state.hidden[head]) ~= "table" then\nstate.hidden[head] = {\nbasePart = true,\nlocalTransparency = state.hidden[head],\ntransparency = head.Transparency,\n}\nend\nhead.LocalTransparencyModifier = 1\nhead.Transparency = 1\nfor _, object in ipairs(head:GetDescendants()) do\nif (object:IsA("Decal") or object:IsA("Texture")) and state.hidden[object] == nil then\nstate.hidden[object] = object.Transparency\nobject.Transparency = 1\nend\nend\nend\nlocal function hideLegSide(character, side)\nlocal names = {side .. "UpperLeg", side .. "LowerLeg", side .. "Foot", side .. " Leg", side .. "Toe"}\nfor _, name in ipairs(names) do\nlocal part = character:FindFirstChild(name)\nif part and part:IsA("BasePart") then\nif state.hidden[part] == nil then\nstate.hidden[part] = {\nbasePart = true,\nlocalTransparency = part.LocalTransparencyModifier,\ntransparency = part.Transparency,\n}\nelseif type(state.hidden[part]) ~= "table" then\nstate.hidden[part] = {\nbasePart = true,\nlocalTransparency = state.hidden[part],\ntransparency = part.Transparency,\n}\nend\npart.LocalTransparencyModifier = 1\npart.Transparency = 1\nend\nend\nend\nlocal function hideLeftLeg(character)\nhideLegSide(character, "Left")\nend\nlocal function hideRightLeg(character)\nhideLegSide(character, "Right")\nend\nstopHeadless = function()\nif state.headlessConn then\npcall(state.headlessConn.Disconnect, state.headlessConn)\nstate.headlessConn = nil\nend\nif state.headlessLoop then\npcall(task.cancel, state.headlessLoop)\nstate.headlessLoop = nil\nend\nif state.statsLoop then\npcall(task.cancel, state.statsLoop)\nstate.statsLoop = nil\nend\nend\nenforceHeadless = function(character, option)\nstopHeadless()\nif not option or not character or not (option.headless or option.hideLeftLeg or option.hideRightLeg) then return end\nif option.headless then hideOriginalHead(character) end\nif option.hideLeftLeg then hideLeftLeg(character) end\nif option.hideRightLeg then hideRightLeg(character) end\nstate.headlessConn = character.ChildAdded:Connect(function(child)\nif child:IsA("BasePart") and (option.hideLeftLeg or option.hideRightLeg) then\ntask.defer(function()\nif state.enabled and LP.Character==character then\nlocal active=OUTFITS[state.selected]\nif active.hideLeftLeg then hideLeftLeg(character) end\nif active.hideRightLeg then hideRightLeg(character) end end end) end\nif child.Name == "Head" and child:IsA("BasePart") and OUTFITS[state.selected].headless then\ntask.defer(function()\nif state.enabled and LP.Character == character and OUTFITS[state.selected].headless then\npcall(hideOriginalHead, character)\nend\nend)\nend\nend)\nstate.headlessLoop = task.spawn(function()\nwhile state.enabled and LP.Character == character do\nlocal opt = OUTFITS[state.selected]\nif opt and opt.headless then\nlocal head = character:FindFirstChild("Head")\nif head and head:IsA("BasePart") and head.LocalTransparencyModifier < 1 then\npcall(hideOriginalHead, character)\nend\nend\nif opt and opt.hideLeftLeg then\npcall(hideLeftLeg, character)\nend\nif opt and opt.hideRightLeg then\npcall(hideRightLeg, character)\nend\ntask.wait(0.6)\nend\nend)\nend\nenforceStats = function(character)\nif state.statsLoop then\npcall(task.cancel, state.statsLoop)\nstate.statsLoop = nil\nend\nstate.statsLoop = task.spawn(function()\nwhile state.enabled and LP.Character == character do\nlocal humanoid = character:FindFirstChildOfClass("Humanoid")\nif humanoid then\nif state.savedWalkSpeed ~= nil and humanoid.WalkSpeed ~= state.savedWalkSpeed then\nhumanoid.WalkSpeed = state.savedWalkSpeed\nend\nif state.savedJumpPower ~= nil and humanoid.JumpPower ~= state.savedJumpPower then\nhumanoid.JumpPower = state.savedJumpPower\nend\nend\ntask.wait(0.4)\nend\nend)\nend\nlocal function hideOriginalWearables(character, watchForNew)\nfor _, child in ipairs(character:GetChildren()) do\nif child:IsA("Shirt") or child:IsA("Pants") or child:IsA("ShirtGraphic") then\nif not child:GetAttribute("CyroLocalOnly") and state.hidden[child] == nil then\nlocal property = child:IsA("Shirt") and "ShirtTemplate"\nor child:IsA("Pants") and "PantsTemplate"\nor "Graphic"\nstate.hidden[child] = {property = property, value = child[property]}\nchild[property] = ""\nend\nend\nend\nfor _, child in ipairs(character:GetDescendants()) do\nif (child:IsA("Accessory") or child:IsA("Accoutrement")) and not child:GetAttribute("CyroLocalOnly") then\nlocal objects = child:GetDescendants()\nif child:IsA("BasePart") then table.insert(objects, child) end\nfor _, object in ipairs(objects) do\nif object:IsA("BasePart") then\nlocal saved = state.hidden[object]\nif saved == nil then\nstate.hidden[object] = {\nbasePart = true,\nlocalTransparency = object.LocalTransparencyModifier,\ntransparency = object.Transparency,\n}\nelseif type(saved) ~= "table" then\nstate.hidden[object] = {\nbasePart = true,\nlocalTransparency = saved,\ntransparency = object.Transparency,\n}\nend\nobject.LocalTransparencyModifier = 1\nobject.Transparency = 1\nelseif (object:IsA("Decal") or object:IsA("Texture")) and state.hidden[object] == nil then\nstate.hidden[object] = object.Transparency\nobject.Transparency = 1\nelseif (object:IsA("ParticleEmitter") or object:IsA("Trail") or object:IsA("Beam")) and state.hidden[object] == nil then\nstate.hidden[object] = {property = "Enabled", value = object.Enabled}\nobject.Enabled = false\nend\nend\nend\nend\nif watchForNew and not state.wearableConn then\nstate.wearableConn = character.DescendantAdded:Connect(function(object)\nif not state.enabled or not OUTFITS[state.selected].clearOriginalWearables then return end\nif object:IsA("Accessory") or object:IsA("Accoutrement")\nor object:FindFirstAncestorWhichIsA("Accessory")\nor object:FindFirstAncestorWhichIsA("Accoutrement") then\ntask.defer(function()\nif state.enabled and character.Parent then hideOriginalWearables(character, false) end\nend)\nend\nend)\nend\nend\nlocal function loadAssetObjects(assetId)\nlocal insertOk, inserted = pcall(function() return InsertService:LoadAsset(assetId) end)\nif insertOk and inserted then return {inserted}, "InsertService" end\nlocal objectOk, objects = pcall(function() return game:GetObjects("rbxassetid://" .. assetId) end)\nif objectOk and objects and #objects > 0 then return objects, "GetObjects" end\nreturn nil, tostring(inserted or objects or "unknown loading error")\nend\nlocal faceTextureCache = {}\nlocal function resolveFaceTexture(faceId)\nif faceTextureCache[faceId] then return faceTextureCache[faceId] end\nlocal objects = loadAssetObjects(faceId)\nif objects then\nlocal texture\nfor _, root in ipairs(objects) do\nlocal candidates = {root}\nfor _, object in ipairs(root:GetDescendants()) do table.insert(candidates, object) end\nfor _, object in ipairs(candidates) do\nif object:IsA("Decal") or object:IsA("Texture") then\ntexture = object.Texture\nif texture and texture ~= "" then break end\nend\nend\npcall(function() root:Destroy() end)\nif texture and texture ~= "" then break end\nend\nif texture and texture ~= "" then\nfaceTextureCache[faceId] = texture\nreturn texture\nend\nend\nreturn "rbxassetid://" .. tostring(faceId)\nend\nlocal function applyLocalFace(character, faceId)\nlocal head = character:FindFirstChild("Head")\nif not head then return false end\nlocal face = head:FindFirstChild("face") or head:FindFirstChildWhichIsA("Decal")\nif face and not face:IsA("Decal") then face = nil end\nif face then\nif state.hidden[face] == nil then\nstate.hidden[face] = {\nproperties = {Texture = face.Texture, Transparency = face.Transparency},\n}\nend\nelse\nface = Instance.new("Decal")\nface.Name = "face"\nface.Face = Enum.NormalId.Front\nface:SetAttribute("CyroLocalOnly", true)\nface.Parent = head\ntable.insert(state.visuals, face)\nend\nface.Texture = resolveFaceTexture(faceId)\nface.Transparency = 0\nreturn true\nend\nlocal function applyLocalFaceStable(character, faceId)\npcall(applyLocalFace, character, faceId)\nfor _, delayTime in ipairs({0.2, 0.8}) do\ntask.delay(delayTime, function()\nlocal option = OUTFITS[state.selected]\nif state.enabled and LP.Character == character and option and option.face == faceId then\npcall(applyLocalFace, character, faceId)\nend\nend)\nend\nend\nlocal function findCharacterAttachment(character, name)\nfor _, object in ipairs(character:GetDescendants()) do\nif object:IsA("Attachment") and object.Name == name and not object:FindFirstAncestorWhichIsA("Accessory") then\nreturn object\nend\nend\nend\nlocal function sanitizeVisual(container)\nlocal objects = container:GetDescendants()\nif container:IsA("BasePart") then table.insert(objects, container) end\nfor _, object in ipairs(objects) do\nif object:IsA("LuaSourceContainer") then\nobject:Destroy()\nelseif object:IsA("BasePart") then\nobject.Anchored = false\nobject.CanCollide = false\nobject.CanTouch = false\nobject.CanQuery = false\nobject.Massless = true\nobject.CastShadow = false\nelseif object:IsA("JointInstance") and object.Name == "AccessoryWeld" then\nobject:Destroy()\nend\nend\nend\nlocal function weldPart(part, target)\nlocal weld = Instance.new("WeldConstraint")\nweld.Name = "CyroLocalVisualWeld"\nweld.Part0 = target\nweld.Part1 = part\nweld.Parent = part\nend\nlocal function countStackedAccessories(character, attachmentName)\nlocal count = 0\nfor _, visual in ipairs(state.visuals) do\nif visual:IsA("Accessory") then\nlocal h = visual:FindFirstChild("Handle") or visual:FindFirstChildWhichIsA("BasePart", true)\nif h then\nfor _, child in ipairs(h:GetChildren()) do\nif child:IsA("Attachment") and child.Name == attachmentName then\ncount = count + 1\nbreak\nend\nend\nend\nend\nend\nreturn count\nend\nlocal function attachAccessoryLocal(accessory, character, rootPart, assetId)\nlocal handle = accessory:FindFirstChild("Handle") or accessory:FindFirstChildWhichIsA("BasePart", true)\nif not handle then return false end\nsanitizeVisual(accessory)\naccessory.Name = "Cyro_LocalOutfit_" .. tostring(assetId)\naccessory:SetAttribute("CyroAssetId", assetId)\naccessory:SetAttribute("CyroLocalOnly", true)\nlocal option=OUTFITS[state.selected]\nlocal slot=option and option.accessorySlots and option.accessorySlots[assetId]\nif slot then pcall(function() accessory.AccessoryType=slot end) end\naccessory.Parent = character\nlocal sourceAttachment\nfor _, child in ipairs(handle:GetChildren()) do\nif child:IsA("Attachment") and findCharacterAttachment(character, child.Name) then\nsourceAttachment = child\nbreak\nend\nend\nlocal targetAttachment = sourceAttachment and findCharacterAttachment(character, sourceAttachment.Name)\nlocal targetPart = targetAttachment and targetAttachment.Parent\nif targetAttachment and targetPart and targetPart:IsA("BasePart") then\nhandle.CFrame = targetAttachment.WorldCFrame * sourceAttachment.CFrame:Inverse()\nlocal stacked = countStackedAccessories(character, sourceAttachment.Name)\nif stacked > 0 then\nhandle.CFrame = handle.CFrame * CFrame.new(0, stacked * 0.15, 0)\nend\nelse\ntargetPart = character:FindFirstChild("LowerTorso")\nor character:FindFirstChild("Torso")\nor rootPart\nif not targetPart then accessory:Destroy(); return false end\nhandle.CFrame = rootPart.CFrame\nend\nweldPart(handle, targetPart)\ntable.insert(state.visuals, accessory)\nreturn true\nend\nlocal function attachLooseVisual(rootObject, character, rootPart, assetId, textureId, targetPart)\nlocal clone = rootObject:Clone()\nsanitizeVisual(clone)\nclone.Name = "Cyro_LocalOutfit_" .. tostring(assetId)\nclone:SetAttribute("CyroAssetId", assetId)\nclone.Parent = character\nlocal parts = {}\nif clone:IsA("BasePart") then table.insert(parts, clone) end\nfor _, object in ipairs(clone:GetDescendants()) do\nif object:IsA("BasePart") then table.insert(parts, object) end\nend\nif #parts == 0 then clone:Destroy(); return false end\nlocal anchor = targetPart or rootPart\nif textureId then\nfor _, part in ipairs(parts) do\nif part:IsA("MeshPart") then\npcall(function() part.TextureID = "rbxassetid://" .. tostring(textureId) end)\nend\nend\nend\nlocal pivot = clone:IsA("Model") and clone:GetPivot() or parts[1].CFrame\nfor _, part in ipairs(parts) do\nlocal offset = pivot:ToObjectSpace(part.CFrame)\npart.CFrame = anchor.CFrame * offset\nweldPart(part, anchor)\nend\ntable.insert(state.visuals, clone)\nreturn true\nend\nlocal function attachClassicClothingLocal(rootObject, character, assetId)\nlocal candidates = {}\nif rootObject:IsA("Shirt") or rootObject:IsA("Pants") or rootObject:IsA("ShirtGraphic") then\ntable.insert(candidates, rootObject)\nend\nfor _, object in ipairs(rootObject:GetDescendants()) do\nif object:IsA("Shirt") or object:IsA("Pants") or object:IsA("ShirtGraphic") then\ntable.insert(candidates, object)\nend\nend\nlocal added = 0\nfor _, source in ipairs(candidates) do\nfor _, existing in ipairs(character:GetChildren()) do\nif existing.ClassName == source.ClassName and not existing:GetAttribute("CyroLocalOnly") then\nlocal property = existing:IsA("Shirt") and "ShirtTemplate"\nor existing:IsA("Pants") and "PantsTemplate"\nor "Graphic"\nstate.hidden[existing] = {property = property, value = existing[property]}\nexisting[property] = ""\nend\nend\nlocal clone = source:Clone()\nclone.Name = "Cyro_LocalClothing_" .. tostring(assetId)\nclone:SetAttribute("CyroAssetId", assetId)\nclone:SetAttribute("CyroLocalOnly", true)\nclone.Parent = character\ntable.insert(state.visuals, clone)\nadded = added + 1\nend\nreturn added\nend\nlocal function attachBodyPartsLocal(rootObject, character, assetId, textureId)\nlocal holder = Instance.new("Model")\nholder.Name = "Cyro_LocalBody_" .. tostring(assetId)\nholder:SetAttribute("CyroAssetId", assetId)\nholder:SetAttribute("CyroLocalOnly", true)\nholder.Parent = character\nlocal bodyColors = rootObject:FindFirstChildOfClass("BodyColors")\nlocal colorProperties = {\nHead = "HeadColor", UpperTorso = "TorsoColor", LowerTorso = "TorsoColor", Torso = "TorsoColor",\nLeftUpperArm = "LeftArmColor", LeftLowerArm = "LeftArmColor", LeftHand = "LeftArmColor", ["Left Arm"] = "LeftArmColor",\nRightUpperArm = "RightArmColor", RightLowerArm = "RightArmColor", RightHand = "RightArmColor", ["Right Arm"] = "RightArmColor",\nLeftUpperLeg = "LeftLegColor", LeftLowerLeg = "LeftLegColor", LeftFoot = "LeftLegColor", ["Left Leg"] = "LeftLegColor",\nRightUpperLeg = "RightLegColor", RightLowerLeg = "RightLegColor", RightFoot = "RightLegColor", ["Right Leg"] = "RightLegColor",\n}\nlocal added = 0\nlocal candidates = {}\nif rootObject:IsA("BasePart") then table.insert(candidates, rootObject) end\nfor _, object in ipairs(rootObject:GetDescendants()) do\nif object:IsA("BasePart") and not object:FindFirstAncestorWhichIsA("Accessory") then\ntable.insert(candidates, object)\nend\nend\nfor _, source in ipairs(candidates) do\nlocal partName = source.Name\nif BODY_PART_NAMES[partName] then\nlocal target = character:FindFirstChild(partName)\nif not target then\nlocal alias = PART_NAME_ALIASES[partName]\nif alias then target = character:FindFirstChild(alias) end\nend\nif target and target:IsA("BasePart") then\nlocal clone = source:Clone()\nfor _, child in ipairs(clone:GetDescendants()) do\nif child:IsA("JointInstance") or child:IsA("Constraint") or child:IsA("LuaSourceContainer") then\nchild:Destroy()\nend\nend\nsanitizeVisual(clone)\nclone.Name = source.Name\nif clone:IsA("MeshPart") and textureId then\npcall(function() clone.TextureID = "rbxassetid://" .. tostring(textureId) end)\nend\nif bodyColors and colorProperties[source.Name] then\npcall(function() clone.Color = bodyColors[colorProperties[source.Name]].Color end)\nend\nclone.CFrame = target.CFrame\nclone.Parent = holder\nweldPart(clone, target)\nadded = added + 1\nend\nend\nend\nif added == 0 then holder:Destroy(); return 0 end\ntable.insert(state.visuals, holder)\nreturn added\nend\nlocal assetInfoCache = {}\nlocal ASSET_INFO_CACHE_FILE="cyro/CyroSkinPreviewAssets.json"\npcall(function()\nif isfile and readfile and isfile(ASSET_INFO_CACHE_FILE) then\nlocal decoded=HttpService:JSONDecode(readfile(ASSET_INFO_CACHE_FILE))\nif type(decoded)=="table" then for id,assetType in pairs(decoded) do\nlocal numericId=tonumber(id);local numericType=tonumber(assetType)\nif numericId and numericType then assetInfoCache[numericId]=numericType end end end end end)\nlocal assetInfoSaveQueued=false\nlocal function saveAssetInfoCache()\nif assetInfoSaveQueued or not writefile then return end\nassetInfoSaveQueued=true;task.delay(.4,function()\nassetInfoSaveQueued=false;pcall(function()\nlocal encoded={};for id,assetType in pairs(assetInfoCache) do encoded[tostring(id)]=assetType end\nwritefile(ASSET_INFO_CACHE_FILE,HttpService:JSONEncode(encoded)) end) end) end\nlocal bodyPropertyByType = {\n[17] = "Head", [27] = "Torso", [28] = "RightArm",\n[29] = "LeftArm", [30] = "LeftLeg", [31] = "RightLeg", [79] = "Head",\n}\nlocal bodyPartAnchorNames = {\n[17] = {"Head"}, [79] = {"Head"},\n[27] = {"UpperTorso", "Torso"},\n[28] = {"RightUpperArm", "Right Arm"},\n[29] = {"LeftUpperArm", "Left Arm"},\n[30] = {"LeftUpperLeg", "Left Leg"},\n[31] = {"RightUpperLeg", "Right Leg"},\n}\nlocal accessoryTypeByAssetType = {\n[8] = Enum.AccessoryType.Hat,\n[41] = Enum.AccessoryType.Hair,\n[42] = Enum.AccessoryType.Face,\n[43] = Enum.AccessoryType.Neck,\n[44] = Enum.AccessoryType.Shoulder,\n[45] = Enum.AccessoryType.Front,\n[46] = Enum.AccessoryType.Back,\n[47] = Enum.AccessoryType.Waist,\n[64] = Enum.AccessoryType.TShirt,\n[65] = Enum.AccessoryType.Shirt,\n[66] = Enum.AccessoryType.Pants,\n[67] = Enum.AccessoryType.Jacket,\n[68] = Enum.AccessoryType.Sweater,\n[69] = Enum.AccessoryType.Shorts,\n[70] = Enum.AccessoryType.LeftShoe,\n[71] = Enum.AccessoryType.RightShoe,\n[72] = Enum.AccessoryType.DressSkirt,\n[76] = Enum.AccessoryType.Eyebrow,\n[77] = Enum.AccessoryType.Eyelash,\n}\nlocal function getAssetTypeId(assetId)\nif assetInfoCache[assetId] then return assetInfoCache[assetId] end\nlocal ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, assetId, Enum.InfoType.Asset)\nif ok and info and info.AssetTypeId then\nassetInfoCache[assetId] = info.AssetTypeId\nsaveAssetInfoCache()\nreturn info.AssetTypeId\nend\nend\nlocal accessoryDescriptionProperties = {\n"BackAccessory", "FaceAccessory", "FrontAccessory", "HairAccessory",\n"HatAccessory", "NeckAccessory", "ShouldersAccessory", "WaistAccessory",\n"TShirtAccessory", "ShirtAccessory", "PantsAccessory", "JacketAccessory",\n"SweaterAccessory", "ShortsAccessory", "DressSkirtAccessory",\n"EyebrowAccessory", "EyelashAccessory",\n}\nlocal function createDirectDescription(option, humanoid)\nlocal directOutfitId = option.outfitId\nlocal completeOutfitDescription\nif directOutfitId then\nlocal ok, outfitDescription = pcall(\nPlayers.GetHumanoidDescriptionFromOutfitId,\nPlayers,\ndirectOutfitId\n)\nif not ok or not outfitDescription then return nil end\ncompleteOutfitDescription = outfitDescription\nif not option.items and not option.face and not option.head then return outfitDescription end\nend\nlocal source = completeOutfitDescription or state.originalDescription\nif not source then\nlocal ok, applied = pcall(function() return humanoid:GetAppliedDescription() end)\nif not ok or not applied then return nil end\nsource = applied\nend\nlocal description = source:Clone()\nif completeOutfitDescription then completeOutfitDescription:Destroy() end\nif not directOutfitId then\ndescription.Shirt = 0\ndescription.Pants = 0\ndescription.GraphicTShirt = 0\nfor _, property in ipairs(accessoryDescriptionProperties) do\npcall(function() description[property] = "" end)\nend\npcall(function() description:SetAccessories({}, true) end)\nend\nlocal accessories = {}\nif directOutfitId then\npcall(function() accessories = description:GetAccessories(true) end)\nend\nlocal allItems = {}\nfor _, id in ipairs(option.bodyItems or {}) do table.insert(allItems, id) end\nfor _, id in ipairs(option.items or {}) do table.insert(allItems, id) end\nfor _, id in ipairs(allItems) do\nlocal assetTypeId = getAssetTypeId(id)\nif not assetTypeId then description:Destroy(); return nil end\nlocal bodyProperty = bodyPropertyByType[assetTypeId]\nlocal accessoryType = accessoryTypeByAssetType[assetTypeId]\nif bodyProperty then\ndescription[bodyProperty] = id\nelseif assetTypeId == 11 then\ndescription.Shirt = id\nelseif assetTypeId == 12 then\ndescription.Pants = id\nelseif assetTypeId == 1 then\ndescription.GraphicTShirt = id\nelseif assetTypeId == 18 then\ndescription.Face = id\nelseif accessoryType then\nlocal accessory = {\nAssetId = id,\nAccessoryType = accessoryType,\nOrder = #accessories + 1,\n}\nif assetTypeId >= 64 and assetTypeId <= 72 then\naccessory.IsLayered = true\naccessory.Puffiness = option.layeredPuffiness or 0\nend\ntable.insert(accessories, accessory)\nelse\ndescription:Destroy()\nreturn nil\nend\nend\nif option.face then\nlocal faceTypeId = getAssetTypeId(option.face)\nlocal faceBodyProperty = faceTypeId and bodyPropertyByType[faceTypeId]\nlocal faceAccessoryType = faceTypeId and accessoryTypeByAssetType[faceTypeId]\nif option.faceMode == "decal" then\nif faceTypeId == 18 then description.Face = option.face end\nelseif faceBodyProperty then\ndescription[faceBodyProperty] = option.face\nelseif faceAccessoryType then\ntable.insert(accessories, {\nAssetId = option.face,\nAccessoryType = faceAccessoryType,\nOrder = #accessories + 1,\n})\nelseif faceTypeId == 18 then\ndescription.Face = option.face\nend\nend\nif option.head then description.Head = option.head end\nfor property, value in pairs(option.scales or {}) do\npcall(function() description[property] = value end)\nend\nif option.skinColor then\nfor _, property in ipairs({"HeadColor", "LeftArmColor", "RightArmColor", "LeftLegColor", "RightLegColor", "TorsoColor"}) do\ndescription[property] = option.skinColor\nend\nend\nif #accessories > 0 then\nlocal ok = pcall(function() description:SetAccessories(accessories, true) end)\nif not ok then description:Destroy(); return nil end\nend\nreturn description\nend\nlocal statusText\nlocal function setStatus(text, good)\nif not statusText or not statusText.Parent then return end\nstatusText.Text = text\nstatusText.TextColor3 = good and Color3.fromRGB(215, 255, 222) or Color3.fromRGB(190, 190, 198)\nend\nlocal function applyOutfit()\nlocal character, humanoid, rootPart = currentCharacter()\nif not character or not humanoid or not rootPart then setStatus("Character not found", false); return false end\nif state.descriptionCharacter ~= character or not state.originalDescription then\nstate.descriptionCharacter = character\nstate.originalDescription = nil\nlocal ok, applied = pcall(function() return humanoid:GetAppliedDescription() end)\nif ok and applied then state.originalDescription = applied:Clone() end\nend\nclearVisuals()\nsetStatus("Loading local visual...", false)\nlocal option = OUTFITS[state.selected]\nlocal assetId = option.id or option.outfitId\nstate.skipDescriptionRestore=option.preserveRig==true\nif option.forceBodyParts or option.localOnly then\nsetStatus("Local visual only (no rig change)...", false)\nend\nif (option.bodyItems or option.items or option.outfitId) and not option.forceBodyParts and not option.localOnly then\nsetStatus(option.outfitId and "Loading complete outfit..." or "Applying outfit and complexion...", false)\nlocal description = createDirectDescription(option, humanoid)\nif description then\nlocal savedHead = character:FindFirstChild("Head")\nlocal savedHealth = humanoid.Health\nstate.savedWalkSpeed = humanoid.WalkSpeed\nstate.savedJumpPower = humanoid.JumpPower\nlocal savedCFrame = rootPart.CFrame\nlocal savedVelocity = rootPart.AssemblyLinearVelocity\nlocal ok = pcall(function() humanoid:ApplyDescription(description) end)\nif not ok then ok = pcall(function() humanoid:ApplyDescriptionReset(description) end) end\ndescription:Destroy()\nif ok then\nlocal currentHumanoid = character:FindFirstChildOfClass("Humanoid")\nlocal currentRoot = character:FindFirstChild("HumanoidRootPart")\nif currentHumanoid and savedHealth > 0 then\ncurrentHumanoid.Health = math.min(savedHealth, currentHumanoid.MaxHealth)\nend\nif currentRoot then\ncurrentRoot.CFrame = savedCFrame\ncurrentRoot.AssemblyLinearVelocity = savedVelocity\ncurrentRoot.AssemblyAngularVelocity = Vector3.zero\nend\nif option.face then\nlocal faceTypeId = getAssetTypeId(option.face)\nif option.faceMode == "decal" or not faceTypeId or faceTypeId == 18 then\napplyLocalFaceStable(character, option.face)\nend\nend\nstate.enabled = true\nenforceStats(character)\nenforceHeadless(character, option)\nif option.hideLeftLeg then hideLeftLeg(character) end\nif option.hideRightLeg then hideRightLeg(character) end\nif option.head and character:FindFirstChild("Head") == savedHead then\nhideOriginalHead(character)\nend\nsetStatus(option.label .. " applied - native avatar method", true)\nreturn true\nend\nend\nsetStatus("Native apply failed; using visual fallback...", false)\nend\nlocal assetIds = {}\nfor _, id in ipairs(option.items or {}) do table.insert(assetIds, id) end\nif option.head then table.insert(assetIds, option.head) end\nif #assetIds == 0 and assetId and not option.outfitId then table.insert(assetIds, assetId) end\nlocal fallbackFaceType = option.face and getAssetTypeId(option.face)\nlocal faceIsAccessory = option.faceMode ~= "decal"\nand fallbackFaceType\nand accessoryTypeByAssetType[fallbackFaceType] ~= nil\nif faceIsAccessory then table.insert(assetIds, option.face) end\nlocal attached, expected = 0, 0\nlocal lastError\nexpected = expected + (option.face and not faceIsAccessory and 1 or 0)\nfor _, currentAssetId in ipairs(assetIds) do\nlocal objects, method = loadAssetObjects(currentAssetId)\nif objects then\nfor _, loadedRoot in ipairs(objects) do\nlocal rootAttached = false\nlocal bodyPartsAttached = false\nlocal classics = {}\nif loadedRoot:IsA("Shirt") or loadedRoot:IsA("Pants") or loadedRoot:IsA("ShirtGraphic") then\ntable.insert(classics, loadedRoot)\nend\nfor _, object in ipairs(loadedRoot:GetDescendants()) do\nif object:IsA("Shirt") or object:IsA("Pants") or object:IsA("ShirtGraphic") then\ntable.insert(classics, object)\nend\nend\nlocal accessories = {}\nif loadedRoot:IsA("Accessory") then\ntable.insert(accessories, loadedRoot)\nelse\nfor _, object in ipairs(loadedRoot:GetDescendants()) do\nif object:IsA("Accessory") then table.insert(accessories, object:Clone()) end\nend\nend\nlocal assetTypeId = getAssetTypeId(currentAssetId)\nlocal isBodyPartAsset = assetTypeId ~= nil and bodyPropertyByType[assetTypeId] ~= nil\nlocal bodyCandidates = 0\nlocal wantsBodyParts = not loadedRoot:IsA("Accessory")\nand (option.hideOriginal or option.hideOriginalHead or currentAssetId == option.head or (option.forceBodyParts and isBodyPartAsset))\nif wantsBodyParts then\nlocal candidates = {}\nif loadedRoot:IsA("BasePart") then table.insert(candidates, loadedRoot) end\nfor _, object in ipairs(loadedRoot:GetDescendants()) do\nif object:IsA("BasePart") and not object:FindFirstAncestorWhichIsA("Accessory") then\ntable.insert(candidates, object)\nend\nend\nfor _, object in ipairs(candidates) do\nif BODY_PART_NAMES[object.Name] or PART_NAME_ALIASES[object.Name] then bodyCandidates = bodyCandidates + 1 end\nend\nend\nexpected = expected + #classics + #accessories + bodyCandidates\nif #accessories == 0 and #classics == 0 and bodyCandidates == 0 then expected = expected + 1 end\nif #classics > 0 then\nlocal ok, result = pcall(attachClassicClothingLocal, loadedRoot, character, currentAssetId)\nif ok and result and result > 0 then attached = attached + result; rootAttached = true end\nend\nif wantsBodyParts and bodyCandidates > 0 then\nlocal ok, result = pcall(attachBodyPartsLocal, loadedRoot, character, currentAssetId, option.headTexture)\nif ok and result and result > 0 then\nattached = attached + result\nrootAttached = true\nbodyPartsAttached = true\nend\nend\nfor _, accessory in ipairs(accessories) do\nlocal ok, result = pcall(attachAccessoryLocal, accessory, character, rootPart, currentAssetId)\nif ok and result then\nattached = attached + 1\nrootAttached = true\nelse\npcall(function() accessory:Destroy() end)\nend\nend\nif not rootAttached and not bodyPartsAttached and #accessories == 0 and #classics == 0 then\nlocal headAnchor = character:FindFirstChild("Head")\nlocal anchor = rootPart\nif currentAssetId == option.head then\nanchor = headAnchor\nelseif isBodyPartAsset then\nlocal anchorNames = bodyPartAnchorNames[assetTypeId]\nif anchorNames then\nfor _, name in ipairs(anchorNames) do\nlocal target = character:FindFirstChild(name)\nif target and target:IsA("BasePart") then anchor = target; break end\nend\nend\nend\nlocal ok, result = pcall(attachLooseVisual, loadedRoot, character, rootPart, currentAssetId, option.headTexture, anchor)\nif ok and result then attached = attached + 1 end\nend\nif loadedRoot.Parent == nil and not table.find(state.visuals, loadedRoot) then\npcall(function() loadedRoot:Destroy() end)\nend\nend\nelse\nlastError = method\nend\nend\nlocal faceApplied = false\nif option.face and not faceIsAccessory then\nlocal ok, result = pcall(applyLocalFace, character, option.face)\nfaceApplied = ok and result == true\nend\nlocal headlessApplied = false\nif option.headless then\nenforceHeadless(character, option)\nheadlessApplied = true\nend\nlocal legApplied = false\nif option.hideLeftLeg then\nhideLeftLeg(character)\nlegApplied = true\nend\nif option.hideRightLeg then\nhideRightLeg(character)\nlegApplied = true\nend\nlocal totalItems = expected\nlocal loadedItems = attached + (faceApplied and 1 or 0)\nstate.enabled = attached > 0 or faceApplied or headlessApplied or legApplied\nif state.enabled then\nif option.preserveRig and (option.hideLeftLeg or option.hideRightLeg) then enforceHeadless(character,option) end\nif option.hideOriginal then hideOriginalBody(character) end\nif option.hideOriginalHead then hideOriginalHead(character) end\nif option.head then hideOriginalHead(character) end\nif option.clearOriginalWearables then hideOriginalWearables(character, true) end\nsetStatus(string.format("%s fallback - %d/%d items", option.label, loadedItems, totalItems), loadedItems == totalItems)\nelse\nsetStatus("Could not attach outfit - " .. tostring(lastError or "no 3D parts"), false)\nend\nreturn state.enabled\nend\nlocal function restoreOriginalDescription()\nlocal description = state.originalDescription\nlocal character = LP.Character\nlocal humanoid = character and character:FindFirstChildOfClass("Humanoid")\nif description and humanoid and character == state.descriptionCharacter and not state.skipDescriptionRestore then\nlocal clone = description:Clone()\nlocal ok = pcall(function() humanoid:ApplyDescription(clone) end)\nif not ok then pcall(function() humanoid:ApplyDescriptionReset(clone) end) end\nclone:Destroy()\nend\nif state.originalDescription then state.originalDescription:Destroy() end\nstate.originalDescription = nil\nstate.descriptionCharacter = nil\nstate.skipDescriptionRestore=false\nend\nlocal function removeOutfit()\nstate.enabled = false\nclearVisuals()\nrestoreOriginalDescription()\nsetStatus("Local visual removed", true)\nend\nreturn {\noutfits = OUTFITS,\napply = function(index)\nstate.selected = math.clamp(math.floor(tonumber(index) or 1), 1, #OUTFITS)\nreturn applyOutfit()\nend,\nremove = removeOutfit,\ndescription = function(index)\nlocal character = LP.Character\nlocal humanoid = character and character:FindFirstChildOfClass("Humanoid")\nlocal option = OUTFITS[math.clamp(math.floor(tonumber(index) or 1), 1, #OUTFITS)]\nif not humanoid or not option then return nil end\nlocal strict = createDirectDescription(option, humanoid)\nif strict then return strict end\nlocal ok, applied = pcall(function() return humanoid:GetAppliedDescription() end)\nif not ok or not applied then return nil end\nlocal description = applied:Clone(); applied:Destroy()\ndescription.Shirt=0; description.Pants=0; description.GraphicTShirt=0\nfor _,property in ipairs(accessoryDescriptionProperties) do pcall(function() description[property]="" end) end\npcall(function() description:SetAccessories({},true) end)\nlocal accessories={}; local all={}\nfor _,id in ipairs(option.bodyItems or {}) do table.insert(all,id) end\nfor _,id in ipairs(option.items or {}) do table.insert(all,id) end\nfor _,id in ipairs(all) do\nlocal assetTypeId=getAssetTypeId(id); local bodyProperty=assetTypeId and bodyPropertyByType[assetTypeId]; local accessoryType=assetTypeId and accessoryTypeByAssetType[assetTypeId]\nif bodyProperty then description[bodyProperty]=id elseif assetTypeId==11 then description.Shirt=id elseif assetTypeId==12 then description.Pants=id elseif assetTypeId==1 then description.GraphicTShirt=id elseif assetTypeId==18 then description.Face=id elseif accessoryType then\ntable.insert(accessories,{AssetId=id,AccessoryType=accessoryType,Order=#accessories+1,IsLayered=assetTypeId>=64 and assetTypeId<=72,Puffiness=option.layeredPuffiness or 0}) end\nend\nif option.face then local faceType=getAssetTypeId(option.face); if faceType==18 then description.Face=option.face elseif faceType and bodyPropertyByType[faceType] then description[bodyPropertyByType[faceType]]=option.face elseif faceType and accessoryTypeByAssetType[faceType] then table.insert(accessories,{AssetId=option.face,AccessoryType=accessoryTypeByAssetType[faceType],Order=#accessories+1}) end end\nif option.head then description.Head=option.head end\nfor property,value in pairs(option.scales or {}) do pcall(function() description[property]=value end) end\nif #accessories>0 then pcall(function() description:SetAccessories(accessories,true) end) end\nreturn description\nend,\npreviewModel = function(index)\nlocal option=OUTFITS[math.clamp(math.floor(tonumber(index) or 1),1,#OUTFITS)]; local character=LP.Character\nif not option or not character then return nil end\nlocal oldArchivable=character.Archivable; character.Archivable=true; local ok,clone=pcall(function() return character:Clone() end); character.Archivable=oldArchivable\nif not ok or not clone then return nil end\nfor _,child in ipairs(clone:GetChildren()) do\nif child:IsA("Accessory") or child:IsA("Accoutrement") or child:IsA("Shirt") or child:IsA("Pants") or child:IsA("ShirtGraphic") or child:IsA("CharacterMesh") or child:IsA("Tool") then child:Destroy() end\nend\nfor _,object in ipairs(clone:GetDescendants()) do if object:IsA("LuaSourceContainer") then object:Destroy() elseif object:IsA("BasePart") then object.Transparency=object.Name=="HumanoidRootPart" and 1 or 0; object.LocalTransparencyModifier=0 end end\nlocal root=clone:FindFirstChild("HumanoidRootPart") or clone:FindFirstChild("LowerTorso") or clone:FindFirstChild("Torso")\nif not root then clone:Destroy(); return nil end\nlocal savedVisuals,savedHidden,savedWearable=state.visuals,state.hidden,state.wearableConn; state.visuals={}; state.hidden={}; state.wearableConn=nil\nlocal ids={}; for _,id in ipairs(option.bodyItems or {}) do table.insert(ids,id) end; for _,id in ipairs(option.items or {}) do table.insert(ids,id) end\nif option.head then table.insert(ids,option.head) end; if option.face and option.faceMode~="decal" then table.insert(ids,option.face) end\nfor _,id in ipairs(ids) do\nlocal objects=loadAssetObjects(id)\nif objects then for _,loadedRoot in ipairs(objects) do\npcall(attachClassicClothingLocal,loadedRoot,clone,id)\nlocal accessories={}; if loadedRoot:IsA("Accessory") then table.insert(accessories,loadedRoot) else for _,object in ipairs(loadedRoot:GetDescendants()) do if object:IsA("Accessory") then table.insert(accessories,object:Clone()) end end end\nfor _,accessory in ipairs(accessories) do pcall(attachAccessoryLocal,accessory,clone,root,id) end\nlocal isBody=table.find(option.bodyItems or {},id)~=nil or id==option.head\nif isBody then pcall(attachBodyPartsLocal,loadedRoot,clone,id,option.headTexture) end\nif loadedRoot.Parent and not table.find(state.visuals,loadedRoot) then pcall(function() loadedRoot:Destroy() end) end\nend end\nend\nstate.visuals,state.hidden,state.wearableConn=savedVisuals,savedHidden,savedWearable\nif option.face and option.faceMode=="decal" then local head=clone:FindFirstChild("Head"); if head then local face=head:FindFirstChild("face") or head:FindFirstChildWhichIsA("Decal"); if not face then face=Instance.new("Decal"); face.Name="face"; face.Face=Enum.NormalId.Front; face.Parent=head end; face.Texture=resolveFaceTexture(option.face); face.Transparency=0 end end\nif option.headless or option.hideOriginalHead then local head=clone:FindFirstChild("Head"); if head then head.Transparency=1; for _,v in ipairs(head:GetDescendants()) do if v:IsA("Decal") or v:IsA("Texture") then v.Transparency=1 end end end end\nif option.hideRightLeg then for _,name in ipairs({"RightUpperLeg","RightLowerLeg","RightFoot","Right Leg"}) do local part=clone:FindFirstChild(name); if part then part.Transparency=1 end end end\nreturn clone\nend,\ncleanup = function()\nstate.enabled = false\nclearVisuals()\nrestoreOriginalDescription()\nend,\n}\n'
 				local flag14 = false
 				local function fn86()
 					if v45 then
@@ -20155,7 +20155,7 @@ tbl31 = {
 								for i, child in ipairs(character2:GetChildren()) do
 									if
 										(child:IsA("Accessory") or (child:IsA("Accoutrement")))
-										and (child:GetAttribute("VX7AssetId"))
+										and (child:GetAttribute("CyroAssetId"))
 									then
 										flag15 = true
 										break
@@ -20185,10 +20185,10 @@ tbl31 = {
 						return
 					end
 					local ok, result
-					local vx7SkinPreviewModels = _G.__VX7_SKIN_PREVIEW_MODELS
-					if type(vx7SkinPreviewModels) == "table" and vx7SkinPreviewModels[arg] then
+					local cyroSkinPreviewModels = _G.__Cyro_SKIN_PREVIEW_MODELS
+					if type(cyroSkinPreviewModels) == "table" and cyroSkinPreviewModels[arg] then
 						ok, result = pcall(function()
-							return vx7SkinPreviewModels[arg]:Clone()
+							return cyroSkinPreviewModels[arg]:Clone()
 						end)
 					end
 					if not result and v45.previewModel then
@@ -20250,11 +20250,11 @@ tbl31 = {
 							end
 						end
 					end
-					if type(vx7SkinPreviewModels) == "table" and not vx7SkinPreviewModels[arg] then
+					if type(cyroSkinPreviewModels) == "table" and not cyroSkinPreviewModels[arg] then
 						pcall(function()
 							local clone = result:Clone()
 							clone.Parent = nil
-							vx7SkinPreviewModels[arg] = clone
+							cyroSkinPreviewModels[arg] = clone
 						end)
 					end
 					ok = Instance.new("WorldModel")
@@ -20315,16 +20315,16 @@ tbl31 = {
 					if ok then
 						ok.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 					end
-					if arg and arg > 2 and type(_G.__VX7_SKIN_PREVIEW_MODELS) == "table" then
+					if arg and arg > 2 and type(_G.__Cyro_SKIN_PREVIEW_MODELS) == "table" then
 						pcall(function()
 							local n20 = arg - 2
-							local clone = _G.__VX7_SKIN_PREVIEW_MODELS[n20]
+							local clone = _G.__Cyro_SKIN_PREVIEW_MODELS[n20]
 							if clone then
 								clone:Destroy()
 							end
 							clone = result:Clone()
 							clone.Parent = nil
-							_G.__VX7_SKIN_PREVIEW_MODELS[n20] = clone
+							_G.__Cyro_SKIN_PREVIEW_MODELS[n20] = clone
 						end)
 					end
 					ok = Instance.new("WorldModel")
@@ -20405,8 +20405,8 @@ tbl31 = {
 					v45.frame.Visible = visible
 				end
 			end
-			if Config._vx7QuickGui then
-				Config._vx7QuickGui.Enabled = visible
+			if Config._cyroQuickGui then
+				Config._cyroQuickGui.Enabled = visible
 			end
 		end
 		function buildFontSection()
@@ -20454,14 +20454,14 @@ tbl31 = {
 			end
 			Config._fontUiRefresh = paint
 			originalButton.MouseButton1Click:Connect(function()
-				Config.fontStyle = "VX7 Original"
+				Config.fontStyle = "Cyro Original"
 				Config.fontExplicit = true
 				Config._syncFontStyleChoice()
 				fn34()
 			end)
 			spicyButton.MouseButton1Click:Connect(function()
 				if not Config._getSpicyFontFace() then
-					Config.fontStyle = "VX7 Original"
+					Config.fontStyle = "Cyro Original"
 					Config._syncFontStyleChoice()
 					return
 				end
@@ -20817,7 +20817,7 @@ tbl31 = {
 					end
 					local tbl53 = {}
 					for i, v45 in ipairs(tbl6) do
-						if v45 and v45.Parent and v45.Name:sub(1, 10) == "VX7_Float_" then
+						if v45 and v45.Parent and v45.Name:sub(1, 11) == "Cyro_Float_" then
 							table.insert(tbl53, v45)
 						end
 					end
@@ -21052,7 +21052,7 @@ tbl31 = {
 					end)
 				end
 				local function fn89(arg, arg2)
-					local name = "VX7_Float_" .. arg:gsub("^%l", string.upper)
+					local name = "Cyro_Float_" .. arg:gsub("^%l", string.upper)
 					local position3, uiCorner = name and (screenGui:FindFirstChild(name)), tbl54[arg]
 					if uiCorner then
 						if position3 then
@@ -21107,7 +21107,7 @@ tbl31 = {
 					frame6.Visible = not Config.stackButtonsHidden
 					position3 = 0
 					for i, child in ipairs(screenGui:GetChildren()) do
-						position3 = if child:IsA("Frame") and child.Name:sub(1, 10) == "VX7_Float_"
+						position3 = if child:IsA("Frame") and child.Name:sub(1, 11) == "Cyro_Float_"
 							then position3 + 1
 							else position3
 					end
@@ -21115,10 +21115,10 @@ tbl31 = {
 					frame6.BackgroundColor3 = Color3.fromRGB(12, 18, 48)
 					frame6.BorderSizePixel = 0
 					frame6.Active = true
-					frame6:SetAttribute("VX7ModeBtn", true)
+					frame6:SetAttribute("CyroModeBtn", true)
 					frame6.ZIndex = 15
 					uiCorner = Instance.new("UICorner", frame6)
-					uiCorner.Name = "VX7ButtonShape"
+					uiCorner.Name = "CyroButtonShape"
 					uiCorner.CornerRadius = Config.buttonShape == "Circle" and (UDim.new(1, 0)) or (UDim.new(0.2, 0))
 					local uiStroke2 = Instance.new("UIStroke", frame6)
 					uiStroke2.Color = Color3.fromRGB(12, 18, 48)
@@ -21376,18 +21376,18 @@ tbl31 = {
 					fn89("autoPlay", "AUTO\nPLAY")
 				end
 				local tbl55 = {
-					batLagger = "VX7_Float_BatLagger",
-					batTp = "VX7_Float_BatTp",
-					lagger = "VX7_Float_Lagger",
-					instaReset = "VX7_Float_InstaReset",
-					carrySpeed = "VX7_Float_CarrySpeed",
-					customCarry = "VX7_Float_CustomCarry",
-					laggerCarry = "VX7_Float_LaggerCarry",
-					batAimbot = "VX7_Float_BatAimbot",
-					drop = "VX7_Float_Drop",
-					tpDown = "VX7_Float_TpDown",
-					autoPlay = "VX7_Float_AutoPlay",
-					antibat = "VX7_Float_Antibat",
+					batLagger = "Cyro_Float_BatLagger",
+					batTp = "Cyro_Float_BatTp",
+					lagger = "Cyro_Float_Lagger",
+					instaReset = "Cyro_Float_InstaReset",
+					carrySpeed = "Cyro_Float_CarrySpeed",
+					customCarry = "Cyro_Float_CustomCarry",
+					laggerCarry = "Cyro_Float_LaggerCarry",
+					batAimbot = "Cyro_Float_BatAimbot",
+					drop = "Cyro_Float_Drop",
+					tpDown = "Cyro_Float_TpDown",
+					autoPlay = "Cyro_Float_AutoPlay",
+					antibat = "Cyro_Float_Antibat",
 				}
 				local v45 = (function()
 					local tbl56, frame6 = {}, Instance.new("Frame", v43)
@@ -21429,7 +21429,7 @@ tbl31 = {
 					mkCorner(textButton3, 9)
 					mkStroke(textButton3, glass.border, 0.7)
 					local frame7 = Instance.new("Frame", screenGui)
-					frame7.Name = "VX7_ButtonManager"
+					frame7.Name = "Cyro_ButtonManager"
 					frame7.Size = UDim2.new(0, 526, 0, 226)
 					frame7.AnchorPoint = Vector2.new(0, 0)
 					frame7.Position = UDim2.new(0, 0, 0, 0)
@@ -21741,7 +21741,7 @@ tbl31 = {
 								v45.setOpen(false)
 							end
 							local popupKey = v46.popupKey or v46.key
-							if screenGui:FindFirstChild("VX7_Popup_" .. popupKey) then
+							if screenGui:FindFirstChild("Cyro_Popup_" .. popupKey) then
 								return
 							end
 							if flag10 then
@@ -21751,7 +21751,7 @@ tbl31 = {
 								for i2 = #Config._openPopups, 1, -1 do
 									local v47 = Config._openPopups[i2]
 									if v47 ~= "antibat" then
-										local v48 = screenGui:FindFirstChild("VX7_Popup_" .. v47)
+										local v48 = screenGui:FindFirstChild("Cyro_Popup_" .. v47)
 										if v48 then
 											v48:Destroy()
 										end
@@ -21772,7 +21772,7 @@ tbl31 = {
 								end
 								fn34()
 								local n21, n22, frame7 = 220, 218, Instance.new("Frame", screenGui)
-								frame7.Name = "VX7_Popup_antibat"
+								frame7.Name = "Cyro_Popup_antibat"
 								frame7.Size = UDim2.new(0, n21, 0, n22)
 								frame7.BackgroundColor3 = glass.bg
 								frame7.BorderSizePixel = 0
@@ -21876,7 +21876,7 @@ tbl31 = {
 								textLabel3.Position = UDim2.new(0, 36, 0, 26)
 								textLabel3.Size = UDim2.new(1, -80, 0, 14)
 								textLabel3.BackgroundTransparency = 1
-								textLabel3.Text = "VX7 Anti Bat"
+								textLabel3.Text = "Cyro Anti Bat"
 								textLabel3.TextColor3 = glass.muted
 								textLabel3.Font = Enum.Font.Gotham
 								textLabel3.TextSize = 11
@@ -21938,7 +21938,7 @@ tbl31 = {
 								frame12.ZIndex = 63
 								mkCorner(frame12, 2)
 								local uiGradient3 = Instance.new("UIGradient", frame12)
-								uiGradient3.Name = "VX7StealGlossGradient"
+								uiGradient3.Name = "CyroStealGlossGradient"
 								uiGradient3.Rotation = 90
 								uiGradient3.Color = ColorSequence.new({
 									ColorSequenceKeypoint.new(0, glass.accent2),
@@ -21969,14 +21969,14 @@ tbl31 = {
 								frame14.ZIndex = 63
 								mkCorner(frame14, 999)
 								local uiGradient4 = Instance.new("UIGradient", frame13)
-								uiGradient4.Name = "VX7StealGlossGradient"
+								uiGradient4.Name = "CyroStealGlossGradient"
 								uiGradient4.Color = ColorSequence.new({
 									ColorSequenceKeypoint.new(0, glass.accent2),
 									ColorSequenceKeypoint.new(1, glass.accent),
 								})
 								uiGradient4.Enabled = Config.antiBatToggled
 								local uiGradient5 = Instance.new("UIGradient", frame14)
-								uiGradient5.Name = "VX7StealGlossGradient"
+								uiGradient5.Name = "CyroStealGlossGradient"
 								uiGradient5.Color = ColorSequence.new({
 									ColorSequenceKeypoint.new(0, glass.accent2),
 									ColorSequenceKeypoint.new(1, glass.accent),
@@ -22031,7 +22031,7 @@ tbl31 = {
 								frame16.ZIndex = 63
 								mkCorner(frame16, 2)
 								local uiGradient6 = Instance.new("UIGradient", frame16)
-								uiGradient6.Name = "VX7StealGlossGradient"
+								uiGradient6.Name = "CyroStealGlossGradient"
 								uiGradient6.Rotation = 90
 								uiGradient6.Color = ColorSequence.new({
 									ColorSequenceKeypoint.new(0, glass.accent2),
@@ -22346,7 +22346,7 @@ tbl31 = {
 								v46.popupKey == "laggerFunc" and 238 or 200,
 								v46.popupKey == "laggerFunc" and 256 or v46.popupKey == "batTp" and 135 or 100,
 								Instance.new("Frame", screenGui),
-								"VX7_Popup_" .. (v46.popupKey or v46.key)
+								"Cyro_Popup_" .. (v46.popupKey or v46.key)
 							frame7.Name = name
 							popupKey = UDim2.new(0, n21, 0, n22)
 							frame7.Size = popupKey
@@ -22623,7 +22623,7 @@ tbl31 = {
 								if not png2 then
 									pcall(function()
 										png2 = fn69(
-											"vx7/antibat/vx7_battp_logo.png",
+											"cyro/antibat/cyro_battp_logo.png",
 											"https://files.catbox.moe/94jurc.png"
 										)
 									end)
@@ -22633,7 +22633,7 @@ tbl31 = {
 								if not png then
 									pcall(function()
 										png = fn69(
-											"vx7/lagger/vx7_lagger_logo.png",
+											"cyro/lagger/cyro_lagger_logo.png",
 											"https://files.catbox.moe/txnko6.png"
 										)
 									end)
@@ -22730,7 +22730,7 @@ tbl31 = {
 								frame9.TextXAlignment = Enum.TextXAlignment.Left
 								frame9.ZIndex = 62
 								frame9.TextColor3 = glass.text
-								frame9.Text = "VX7 ANTI BAT"
+								frame9.Text = "CYRO ANTI BAT"
 								frame9 = Instance.new("TextLabel", frame7)
 								frame9.Size = UDim2.new(1, -88, 0, 12)
 								frame9.Position = UDim2.new(0, 48, 0, 28)
@@ -23376,7 +23376,7 @@ tbl31 = {
 			textBox2.MultiLine = true
 			textBox2.TextWrapped = true
 			textBox2.Text = ""
-			textBox2.PlaceholderText = "Paste a VX7CFG1 code here"
+			textBox2.PlaceholderText = "Paste a CyroCFG1 code here"
 			textBox2.TextColor3 = Color3.fromRGB(220, 220, 225)
 			textBox2.PlaceholderColor3 = Color3.fromRGB(112, 112, 124)
 			textBox2.Font = Enum.Font.Code
@@ -23418,7 +23418,7 @@ tbl31 = {
 			textLabel2.TextXAlignment = Enum.TextXAlignment.Center
 			textLabel2.ZIndex = 9
 			local function fn83(arg)
-				if arg._vx7ShareScope ~= "keybinds" then
+				if arg._cyroShareScope ~= "keybinds" then
 					arg.batAimbotToggled = false
 					arg.batLaggerToggled = false
 					arg.batTpEnabled = false
@@ -23495,7 +23495,7 @@ tbl31 = {
 				fn35()
 				local data
 				pcall(function()
-					local json = readfile_("sawyerduels.json")
+					local json = readfile_("cyroduels.json")
 					if json then
 						data = HttpService:JSONDecode(json)
 					end
@@ -23579,7 +23579,7 @@ tbl31 = {
 				data.binds = speedKeyLaggerCleared
 				fn83(data)
 				if arg == "full" then
-					data._vx7ShareScope = "full"
+					data._cyroShareScope = "full"
 					return data
 				end
 				if arg == "config" then
@@ -23587,10 +23587,10 @@ tbl31 = {
 						data[v45] = nil
 					end
 					data.binds = nil
-					data._vx7ShareScope = "config"
+					data._cyroShareScope = "config"
 					return data
 				end
-				speedKeyNormal = { _vx7ShareScope = "keybinds", binds = fn84(data.binds) }
+				speedKeyNormal = { _cyroShareScope = "keybinds", binds = fn84(data.binds) }
 				for i, v45 in ipairs(tbl55) do
 					speedKeyNormal[v45] = fn84(data[v45])
 				end
@@ -23606,7 +23606,7 @@ tbl31 = {
 					textLabel2.TextColor3 = Color3.fromRGB(235, 115, 115)
 					return
 				end
-				textBox2.Text = "VX7CFG1:" .. result
+				textBox2.Text = "CyroCFG1:" .. result
 				result = setclipboard or toclipboard
 				ok = if result then (pcall(result, textBox2.Text)) else false
 				textLabel2.Text = ok
@@ -23615,7 +23615,7 @@ tbl31 = {
 				textLabel2.TextColor3 = ok and (Color3.fromRGB(151, 224, 174)) or (Color3.fromRGB(225, 195, 125))
 			end)
 			tbl54.MouseButton1Click:Connect(function()
-				local str6 = tostring(textBox2.Text or ""):gsub("^%s*VX7CFG1:", ""):gsub("%s+$", "")
+				local str6 = tostring(textBox2.Text or ""):gsub("^%s*CyroCFG1:", ""):gsub("%s+$", "")
 				local ok, result = pcall(function()
 					return HttpService:JSONDecode(str6)
 				end)
@@ -23624,12 +23624,12 @@ tbl31 = {
 					textLabel2.TextColor3 = Color3.fromRGB(235, 115, 115)
 					return
 				end
-				ok = result._vx7ShareScope or "full"
+				ok = result._cyroShareScope or "full"
 				result = fn83(result)
 				fn35()
 				local tbl56 = {}
 				pcall(function()
-					local json = readfile_("sawyerduels.json")
+					local json = readfile_("cyroduels.json")
 					if json then
 						tbl56 = HttpService:JSONDecode(json)
 					end
@@ -23638,14 +23638,14 @@ tbl31 = {
 					tbl56 = {}
 				end
 				for k, v45 in pairs(result) do
-					if k ~= "_vx7ShareScope" then
+					if k ~= "_cyroShareScope" then
 						tbl56[k] = v45
 					end
 				end
 				pcall(function()
-					writefile_("sawyerduels.json", HttpService:JSONEncode(tbl56))
+					writefile_("cyroduels.json", HttpService:JSONEncode(tbl56))
 					writefile_(
-						"vx7/Vx7Keybinds.json",
+						"cyro/CyroKeybinds.json",
 						HttpService:JSONEncode({
 							toggleKeybinds = tbl56.toggleKeybinds or tbl56.binds and tbl56.binds.toggles or {},
 						})
@@ -23700,13 +23700,13 @@ tbl31 = {
 						asset = 98128613476388,
 					},
 				}
-				Config._vx7Outfits = outfitsData
+				Config._cyroOutfits = outfitsData
 				Config.selectedOutfit = Config.selectedOutfit or nil
 				Config._outfitForceConn = Config._outfitForceConn or nil
 				Config._outfitForceName = Config._outfitForceName or nil
 
 				local O = {}
-				local OUTFIT_TAG = "VX7Outfit"
+				local OUTFIT_TAG = "CyroOutfit"
 				Config._outfitCache = Config._outfitCache or {}
 				Config._outfitApplyId = Config._outfitApplyId or 0
 				Config._outfitHeadHidden = Config._outfitHeadHidden or {}
@@ -23717,7 +23717,7 @@ tbl31 = {
 
 				function O.clearForeign(char)
 					for _, v in ipairs(char:GetChildren()) do
-						if O.isWearable(v) and not v:GetAttribute(OUTFIT_TAG) and not v:GetAttribute("VX7LocalOnly") then
+						if O.isWearable(v) and not v:GetAttribute(OUTFIT_TAG) and not v:GetAttribute("CyroLocalOnly") then
 							pcall(function() v:Destroy() end)
 						end
 					end
@@ -23745,16 +23745,16 @@ tbl31 = {
 					local head = char and char:FindFirstChild("Head")
 					if head then
 						pcall(function()
-							local ltm = head:GetAttribute("VX7HeadHiddenLTM")
+							local ltm = head:GetAttribute("CyroHeadHiddenLTM")
 							if ltm ~= nil then
 								head.LocalTransparencyModifier = ltm
-								head:SetAttribute("VX7HeadHiddenLTM", nil)
+								head:SetAttribute("CyroHeadHiddenLTM", nil)
 							end
 							for _, d in ipairs(head:GetChildren()) do
-								local tr = d:GetAttribute("VX7HeadHiddenTr")
+								local tr = d:GetAttribute("CyroHeadHiddenTr")
 								if tr ~= nil then
 									d.Transparency = tr
-									d:SetAttribute("VX7HeadHiddenTr", nil)
+									d:SetAttribute("CyroHeadHiddenTr", nil)
 								end
 							end
 						end)
@@ -23767,15 +23767,15 @@ tbl31 = {
 					for _, saved in ipairs(Config._outfitHeadHidden) do
 						if saved.inst == head then return end
 					end
-					if head:GetAttribute("VX7HeadHiddenLTM") == nil then
-						head:SetAttribute("VX7HeadHiddenLTM", head.LocalTransparencyModifier)
+					if head:GetAttribute("CyroHeadHiddenLTM") == nil then
+						head:SetAttribute("CyroHeadHiddenLTM", head.LocalTransparencyModifier)
 					end
 					table.insert(Config._outfitHeadHidden, { inst = head, prop = "LocalTransparencyModifier", value = head.LocalTransparencyModifier })
 					head.LocalTransparencyModifier = 1
 					for _, d in ipairs(head:GetChildren()) do
 						if (d:IsA("Decal") or d:IsA("Texture")) and not d:GetAttribute(OUTFIT_TAG) then
-							if d:GetAttribute("VX7HeadHiddenTr") == nil then
-								d:SetAttribute("VX7HeadHiddenTr", d.Transparency)
+							if d:GetAttribute("CyroHeadHiddenTr") == nil then
+								d:SetAttribute("CyroHeadHiddenTr", d.Transparency)
 							end
 							table.insert(Config._outfitHeadHidden, { inst = d, prop = "Transparency", value = d.Transparency })
 							d.Transparency = 1
@@ -23904,7 +23904,7 @@ tbl31 = {
 					if not (head and head:IsA("BasePart")) then return nil end
 					local part = template:Clone()
 					O.sanitize(part)
-					part.Name = "VX7_OutfitHead"
+					part.Name = "Cyro_OutfitHead"
 					part:SetAttribute(OUTFIT_TAG, true)
 					pcall(function()
 						part.Anchored = false
@@ -23921,7 +23921,7 @@ tbl31 = {
 				end
 
 				function O.applyFaceDecal(template, char)
-					local target = char:FindFirstChild("VX7_OutfitHead") or char:FindFirstChild("Head")
+					local target = char:FindFirstChild("Cyro_OutfitHead") or char:FindFirstChild("Head")
 					if not target then return nil end
 					local decal = target:FindFirstChildOfClass("Decal")
 					if not decal then
@@ -23953,7 +23953,7 @@ tbl31 = {
 						return nil
 					end)
 					if ok then return result end
-					warn("[VX7] Outfit item failed (" .. tostring(entry.kind) .. " " .. tostring(entry.id) .. "): " .. tostring(result))
+					warn("[Cyro] Outfit item failed (" .. tostring(entry.kind) .. " " .. tostring(entry.id) .. "): " .. tostring(result))
 					return nil
 				end
 
@@ -24095,7 +24095,7 @@ tbl31 = {
 					end
 					for _, d in ipairs(clone:GetDescendants()) do
 						pcall(function()
-							if d:IsA("LuaSourceContainer") or d:GetAttribute(OUTFIT_TAG) or d:GetAttribute("VX7LocalOnly") then
+							if d:IsA("LuaSourceContainer") or d:GetAttribute(OUTFIT_TAG) or d:GetAttribute("CyroLocalOnly") then
 								d:Destroy()
 							end
 						end)
@@ -24110,9 +24110,9 @@ tbl31 = {
 					local cloneHead = clone:FindFirstChild("Head")
 					if cloneHead then
 						pcall(function()
-							cloneHead.LocalTransparencyModifier = cloneHead:GetAttribute("VX7HeadHiddenLTM") or 0
+							cloneHead.LocalTransparencyModifier = cloneHead:GetAttribute("CyroHeadHiddenLTM") or 0
 							for _, d in ipairs(cloneHead:GetChildren()) do
-								local tr = d:GetAttribute("VX7HeadHiddenTr")
+								local tr = d:GetAttribute("CyroHeadHiddenTr")
 								if tr ~= nil then
 									d.Transparency = tr
 								end
@@ -24198,10 +24198,10 @@ tbl31 = {
 						local plan, failed = O.resolvePlan(data)
 						if stale() then return end
 						if #failed > 0 then
-							warn("[VX7] Outfit '" .. name .. "': could not load " .. table.concat(failed, ", "))
+							warn("[Cyro] Outfit '" .. name .. "': could not load " .. table.concat(failed, ", "))
 						end
 						if #plan == 0 then
-							warn("[VX7] Outfit '" .. name .. "': nothing could be loaded, current look kept")
+							warn("[Cyro] Outfit '" .. name .. "': nothing could be loaded, current look kept")
 							return
 						end
 						if localPlayer.Character ~= char then return end
@@ -24234,14 +24234,14 @@ tbl31 = {
 						if type(getgenv) == "function" then
 							local g = getgenv()
 							if type(g) == "table" then
-								g.__SawyerSelectedOutfit = name
+								g.__CyroSelectedOutfit = name
 							end
 						end
-						_G.__SawyerSelectedOutfit = name
+						_G.__CyroSelectedOutfit = name
 					end)
 					pcall(function() if scheduleSaveConfig then scheduleSaveConfig() end end)
 					pcall(function() if fn35 then fn35() end end)
-					pcall(function() if _G.__SawyerForceSave then _G.__SawyerForceSave() end end)
+					pcall(function() if _G.__CyroForceSave then _G.__CyroForceSave() end end)
 				end
 
 				Config._applySelectedOutfit = function()
@@ -24263,8 +24263,8 @@ tbl31 = {
 								g = gg
 							end
 						end
-						if type(g.__SawyerSelectedOutfit) == "string" then
-							Config.selectedOutfit = g.__SawyerSelectedOutfit
+						if type(g.__CyroSelectedOutfit) == "string" then
+							Config.selectedOutfit = g.__CyroSelectedOutfit
 						end
 					end
 				end)
@@ -24328,10 +24328,10 @@ tbl31 = {
 				mkStroke(openBtn, glass.border or Color3.fromRGB(120, 70, 190), 0.7)
 
 				local function openOutfitsGallery()
-					local existing = localPlayer.PlayerGui:FindFirstChild("VX7_OutfitsGallery")
+					local existing = localPlayer.PlayerGui:FindFirstChild("Cyro_OutfitsGallery")
 					if existing then existing:Destroy() end
 					local sg = Instance.new("ScreenGui")
-					sg.Name = "VX7_OutfitsGallery"
+					sg.Name = "Cyro_OutfitsGallery"
 					sg.ResetOnSpawn = false
 					sg.IgnoreGuiInset = true
 					sg.DisplayOrder = 200
@@ -24435,7 +24435,7 @@ tbl31 = {
 							local okModel, model = pcall(O.buildPreviewModel, outfit)
 							if not okModel or not model then
 								if not okModel then
-									warn("[VX7] Outfit preview '" .. tostring(outfit.name) .. "' failed: " .. tostring(model))
+									warn("[Cyro] Outfit preview '" .. tostring(outfit.name) .. "' failed: " .. tostring(model))
 								end
 								return
 							end
@@ -25605,19 +25605,19 @@ tbl31 = {
 						end)
 						return
 					end
-					_G.__VX7DropToken = (_G.__VX7DropToken or 0) + 1
-					local vX7DropToken, vX7DropRayParams = _G.__VX7DropToken, _G.__VX7DropRayParams
-					if not vX7DropRayParams then
-						vX7DropRayParams = RaycastParams.new()
-						vX7DropRayParams.FilterType = Enum.RaycastFilterType.Exclude
-						vX7DropRayParams.RespectCanCollide = true
-						_G.__VX7DropRayParams = vX7DropRayParams
+					_G.__CyroDropToken = (_G.__CyroDropToken or 0) + 1
+					local cyroDropToken, cyroDropRayParams = _G.__CyroDropToken, _G.__CyroDropRayParams
+					if not cyroDropRayParams then
+						cyroDropRayParams = RaycastParams.new()
+						cyroDropRayParams.FilterType = Enum.RaycastFilterType.Exclude
+						cyroDropRayParams.RespectCanCollide = true
+						_G.__CyroDropRayParams = cyroDropRayParams
 					end
-					vX7DropRayParams.FilterDescendantsInstances = { character2 }
+					cyroDropRayParams.FilterDescendantsInstances = { character2 }
 					local hit = workspace:Raycast(
 						humanoidRootPart2.Position + Vector3.new(0, 0.35, 0),
 						Vector3.new(0, -2000, 0),
-						vX7DropRayParams
+						cyroDropRayParams
 					)
 					if not hit then
 						Config.dropEnabled = false
@@ -25639,7 +25639,7 @@ tbl31 = {
 							character2 and (character2:FindFirstChild("HumanoidRootPart")),
 							character2 and (character2:FindFirstChildOfClass("Humanoid"))
 						if
-							vX7DropToken ~= _G.__VX7DropToken
+							cyroDropToken ~= _G.__CyroDropToken
 							or not humanoidRootPart3
 							or not humanoid2
 							or humanoid2.Health <= 0
@@ -25656,7 +25656,7 @@ tbl31 = {
 							return
 						end
 						local hit2 =
-							workspace:Raycast(humanoidRootPart3.Position, Vector3.new(0, 1, 0), vX7DropRayParams)
+							workspace:Raycast(humanoidRootPart3.Position, Vector3.new(0, 1, 0), cyroDropRayParams)
 						if hit2 then
 							connection16:Disconnect()
 							connection16 = nil
@@ -25682,11 +25682,11 @@ tbl31 = {
 						if tick() - now2 >= 0.18 then
 							connection16:Disconnect()
 							connection16 = nil
-							vX7DropRayParams.FilterDescendantsInstances = { character2 }
+							cyroDropRayParams.FilterDescendantsInstances = { character2 }
 							hit2 = workspace:Raycast(
 								humanoidRootPart3.Position + Vector3.new(0, 0.35, 0),
 								Vector3.new(0, -2000, 0),
-								vX7DropRayParams
+								cyroDropRayParams
 							) or hit
 							if hit2 then
 								local n21 = humanoid2.HipHeight + humanoidRootPart3.Size.Y * 0.5 + 0.2
@@ -25722,7 +25722,7 @@ tbl31 = {
 					end)
 				end
 				function stopDropBrainrot()
-					_G.__VX7DropToken = (_G.__VX7DropToken or 0) + 1
+					_G.__CyroDropToken = (_G.__CyroDropToken or 0) + 1
 					if connection16 then
 						connection16:Disconnect()
 						connection16 = nil
@@ -26221,8 +26221,8 @@ tbl31 = {
 			}
 		tbl53.songs = songs
 		tbl53.customSongs = {}
-		if isfile_ and (isfile_("vx7/Vx7CustomSongs.json")) then
-			tbl46 = readfile_("vx7/Vx7CustomSongs.json")
+		if isfile_ and (isfile_("cyro/CyroCustomSongs.json")) then
+			tbl46 = readfile_("cyro/CyroCustomSongs.json")
 			if tbl46 then
 				textButton, frame3 = pcall(HttpService.JSONDecode, HttpService, tbl46)
 				if textButton and type(frame3) == "table" then
@@ -26250,7 +26250,7 @@ tbl31 = {
 			end)
 			if ok and result then
 				pcall(function()
-					writefile_("vx7/Vx7CustomSongs.json", result)
+					writefile_("cyro/CyroCustomSongs.json", result)
 				end)
 			end
 		end
@@ -26276,7 +26276,7 @@ tbl31 = {
 				if not i then
 					continue
 				end
-				local str5 = "vx7/vx7_music_" .. i
+				local str5 = "cyro/cyro_music_" .. i
 				if isfile_ and (isfile_(str5)) then
 					continue
 				end
@@ -26296,7 +26296,7 @@ tbl31 = {
 				return
 			end
 			local screenGui2 = Instance.new("ScreenGui")
-			screenGui2.Name = "VX7_MusicPlayer"
+			screenGui2.Name = "Cyro_MusicPlayer"
 			screenGui2.ResetOnSpawn = false
 			screenGui2.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 			screenGui2.DisplayOrder = 25
@@ -26719,7 +26719,7 @@ tbl31 = {
 							textBox2.Text = ""
 							return
 						end
-						pcall(writefile_, "vx7/vx7_music_" .. match2, result)
+						pcall(writefile_, "cyro/cyro_music_" .. match2, result)
 						table.insert(tbl53.customSongs, { name = str5, url = match })
 						fn83()
 						fn84()
@@ -27007,7 +27007,7 @@ tbl31 = {
 			end
 			local sound, match = Instance.new("Sound"), v45.url:match("[^/]+$")
 			if match and writefile_ and getcustomasset then
-				local str5 = "vx7/vx7_music_" .. match
+				local str5 = "cyro/cyro_music_" .. match
 				if not isfile_ or not isfile_(str5) then
 					local ok, result = pcall(game.HttpGet, game, v45.url)
 					if ok and result and #result > 0 then
@@ -27692,16 +27692,16 @@ tbl31 = {
 			local ok, result = pcall(function()
 				local parent = arg
 				while parent and parent ~= workspace and parent ~= game do
-					if parent:GetAttribute("VX7ESP") == true then
+					if parent:GetAttribute("CyroESP") == true then
 						return true
 					end
-					if parent:GetAttribute("VX7GhostBody") == true then
+					if parent:GetAttribute("CyroGhostBody") == true then
 						return true
 					end
-					if parent:GetAttribute("VX7AntiTPBatProxy") == true then
+					if parent:GetAttribute("CyroAntiTPBatProxy") == true then
 						return true
 					end
-					if type(parent.Name) == "string" and (parent.Name:match("^VX7")) then
+					if type(parent.Name) == "string" and (parent.Name:match("^Cyro")) then
 						return true
 					end
 					if
@@ -28047,7 +28047,7 @@ tbl31 = {
 				tbl57 = {}
 			end
 			local function fn89(arg)
-				if not arg or arg.Name == "Overhead" or arg:GetAttribute("VX7Outfit") then
+				if not arg or arg.Name == "Overhead" or arg:GetAttribute("CyroOutfit") then
 					return
 				end
 				pcall(function()
@@ -28249,8 +28249,8 @@ tbl31 = {
 							if fn90(descendant) then
 								local flag17 = false
 								pcall(function()
-									local attribute = descendant:GetAttribute("VX7AssetId")
-										or (descendant:GetAttribute("VX7NewSkinDirect"))
+									local attribute = descendant:GetAttribute("CyroAssetId")
+										or (descendant:GetAttribute("CyroNewSkinDirect"))
 									if attribute then
 										flag17 = true
 									end
@@ -28295,15 +28295,15 @@ tbl31 = {
 									end
 									local flag17 = false
 									pcall(function()
-										local attribute = descendant:GetAttribute("VX7AssetId")
-											or (descendant:GetAttribute("VX7NewSkinDirect"))
+										local attribute = descendant:GetAttribute("CyroAssetId")
+											or (descendant:GetAttribute("CyroNewSkinDirect"))
 										if attribute then
 											flag17 = true
 										end
 										attribute = descendant.Parent
 										while not flag17 and attribute and attribute ~= character2 do
-											local attribute2 = attribute:GetAttribute("VX7AssetId")
-												or (attribute:GetAttribute("VX7NewSkinDirect"))
+											local attribute2 = attribute:GetAttribute("CyroAssetId")
+												or (attribute:GetAttribute("CyroNewSkinDirect"))
 											if attribute2 then
 												flag17 = true
 											end
@@ -28339,7 +28339,7 @@ tbl31 = {
 						end
 					end
 					local sky = Instance.new("Sky")
-					sky.Name = "VX7PotatoSky"
+					sky.Name = "CyroPotatoSky"
 					sky.SkyboxBk = ""
 					sky.SkyboxDn = ""
 					sky.SkyboxFt = ""
@@ -28399,7 +28399,7 @@ tbl31 = {
 				pcall(function()
 					settings().Physics.PhysicsEnvironmentalThrottle = Enum.EnviromentalPhysicsThrottle.Skip
 				end)
-				pcall(_G.__VX7_APPLY_FPS_CAP)
+				pcall(_G.__Cyro_APPLY_FPS_CAP)
 				if not flag16 then
 					fn100()
 					fn101()
@@ -28797,12 +28797,12 @@ tbl31 = {
 				linearVelocity.ForceLimitsEnabled = false
 				linearVelocity.Parent = parent
 			end
-			linearVelocity:SetAttribute("VX7Pulse", {} and (os.clock()) or 0)
-			local attribute = linearVelocity:GetAttribute("VX7Pulse")
+			linearVelocity:SetAttribute("CyroPulse", {} and (os.clock()) or 0)
+			local attribute = linearVelocity:GetAttribute("CyroPulse")
 			linearVelocity.LineVelocity = lineVelocity or 0
 			linearVelocity.Enabled = true
 			task.delay(arg2 or 0.12, function()
-				if not linearVelocity.Parent or linearVelocity:GetAttribute("VX7Pulse") ~= attribute then
+				if not linearVelocity.Parent or linearVelocity:GetAttribute("CyroPulse") ~= attribute then
 					return
 				end
 				pcall(function()
@@ -28839,7 +28839,7 @@ tbl31 = {
 				return false
 			end
 			Config._vxSpeedClearStep(arg)
-			Config._vxSpeedPulseVertical(arg, "VX7VampireRoofGuard", 0, 0.14)
+			Config._vxSpeedPulseVertical(arg, "CyroVampireRoofGuard", 0, 0.14)
 			return true
 		end
 		function Config._vxSpeedClearStep(arg)
@@ -28850,16 +28850,16 @@ tbl31 = {
 			if not arg then
 				return
 			end
-			local vX7SpeedStepLinearVelocity = arg:FindFirstChild("VX7SpeedStepLinearVelocity")
-			if vX7SpeedStepLinearVelocity then
+			local cyroSpeedStepLinearVelocity = arg:FindFirstChild("CyroSpeedStepLinearVelocity")
+			if cyroSpeedStepLinearVelocity then
 				pcall(function()
-					vX7SpeedStepLinearVelocity:Destroy()
+					cyroSpeedStepLinearVelocity:Destroy()
 				end)
 			end
-			local vX7SpeedStepAttachment = arg:FindFirstChild("VX7SpeedStepAttachment")
-			if vX7SpeedStepAttachment then
+			local cyroSpeedStepAttachment = arg:FindFirstChild("CyroSpeedStepAttachment")
+			if cyroSpeedStepAttachment then
 				pcall(function()
-					vX7SpeedStepAttachment:Destroy()
+					cyroSpeedStepAttachment:Destroy()
 				end)
 			end
 		end
@@ -28899,25 +28899,25 @@ tbl31 = {
 					then
 						break
 					end
-					local vX7SpeedStepAttachment = root:FindFirstChild("VX7SpeedStepAttachment")
-					if not vX7SpeedStepAttachment then
-						vX7SpeedStepAttachment = Instance.new("Attachment")
-						vX7SpeedStepAttachment.Name = "VX7SpeedStepAttachment"
-						vX7SpeedStepAttachment.Parent = root
+					local cyroSpeedStepAttachment = root:FindFirstChild("CyroSpeedStepAttachment")
+					if not cyroSpeedStepAttachment then
+						cyroSpeedStepAttachment = Instance.new("Attachment")
+						cyroSpeedStepAttachment.Name = "CyroSpeedStepAttachment"
+						cyroSpeedStepAttachment.Parent = root
 					end
-					local vX7SpeedStepLinearVelocity = root:FindFirstChild("VX7SpeedStepLinearVelocity")
-					if not vX7SpeedStepLinearVelocity then
-						vX7SpeedStepLinearVelocity = Instance.new("LinearVelocity")
-						vX7SpeedStepLinearVelocity.Name = "VX7SpeedStepLinearVelocity"
-						vX7SpeedStepLinearVelocity.Attachment0 = vX7SpeedStepAttachment
-						vX7SpeedStepLinearVelocity.RelativeTo = Enum.ActuatorRelativeTo.World
-						vX7SpeedStepLinearVelocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Line
-						vX7SpeedStepLinearVelocity.LineDirection = Vector3.new(0, 1, 0)
-						vX7SpeedStepLinearVelocity.ForceLimitsEnabled = false
-						vX7SpeedStepLinearVelocity.Parent = root
+					local cyroSpeedStepLinearVelocity = root:FindFirstChild("CyroSpeedStepLinearVelocity")
+					if not cyroSpeedStepLinearVelocity then
+						cyroSpeedStepLinearVelocity = Instance.new("LinearVelocity")
+						cyroSpeedStepLinearVelocity.Name = "CyroSpeedStepLinearVelocity"
+						cyroSpeedStepLinearVelocity.Attachment0 = cyroSpeedStepAttachment
+						cyroSpeedStepLinearVelocity.RelativeTo = Enum.ActuatorRelativeTo.World
+						cyroSpeedStepLinearVelocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Line
+						cyroSpeedStepLinearVelocity.LineDirection = Vector3.new(0, 1, 0)
+						cyroSpeedStepLinearVelocity.ForceLimitsEnabled = false
+						cyroSpeedStepLinearVelocity.Parent = root
 					end
-					vX7SpeedStepLinearVelocity.LineVelocity = math.clamp(n23 * 11, 7, 17)
-					vX7SpeedStepLinearVelocity.Enabled = true
+					cyroSpeedStepLinearVelocity.LineVelocity = math.clamp(n23 * 11, 7, 17)
+					cyroSpeedStepLinearVelocity.Enabled = true
 					RunService.Heartbeat:Wait()
 				end
 				if vxSpeedMotion.stepToken == stepToken then
@@ -29030,7 +29030,7 @@ tbl31 = {
 			_G.spoofedVelocity = _G.fakeVelocity
 			fakeVelocity = _G.fakeVelocity
 			spoofedVelocity = _G.fakeVelocity
-			Config._vx7SpoofedVelocity = _G.fakeVelocity
+			Config._cyroSpoofedVelocity = _G.fakeVelocity
 			local humanoidRootPart2, humanoid2
 			local function fn86(character2)
 				if not character2 then
@@ -29055,9 +29055,9 @@ tbl31 = {
 				Config._vxCachedRoot = nil
 				Config._vxCachedHum = nil
 			end)
-			Config._vx7Hooked = false
-			function Config._vx7SetupHooks()
-				if Config._vx7Hooked then
+			Config._cyroHooked = false
+			function Config._cyroSetupHooks()
+				if Config._cyroHooked then
 					return
 				end
 				local v45 = getrawmetatable and (getrawmetatable(game))
@@ -29065,7 +29065,7 @@ tbl31 = {
 					return
 				end
 				local v46, v47 = setreadonly or make_writeable, isreadonly or iswriteable
-				Config._vx7Hooked = pcall(function()
+				Config._cyroHooked = pcall(function()
 					if v47 and (v47(v45)) and v46 then
 						v46(v45, false)
 					elseif v46 then
@@ -29092,7 +29092,7 @@ tbl31 = {
 							fakeVelocity = fakeVelocity_
 							_G.spoofedVelocity = fakeVelocity_
 							spoofedVelocity = fakeVelocity_
-							Config._vx7SpoofedVelocity = fakeVelocity_
+							Config._cyroSpoofedVelocity = fakeVelocity_
 							return
 						end
 						return newindex(arg, arg2, fakeVelocity_)
@@ -29107,15 +29107,15 @@ tbl31 = {
 				fakeVelocity = fakeVelocity_
 				_G.spoofedVelocity = fakeVelocity_
 				spoofedVelocity = fakeVelocity_
-				Config._vx7SpoofedVelocity = fakeVelocity_
+				Config._cyroSpoofedVelocity = fakeVelocity_
 			end
 			task.spawn(function()
-				pcall(Config._vx7SetupHooks)
+				pcall(Config._cyroSetupHooks)
 				task.wait(1)
-				pcall(Config._vx7SetupHooks)
+				pcall(Config._cyroSetupHooks)
 			end)
 			function ensureLV(root)
-				pcall(Config._vx7SetupHooks)
+				pcall(Config._cyroSetupHooks)
 				Config._vxSpeedMotion.root = root
 				if Config._vxSyncSpoof then
 					Config._vxSyncSpoof(
@@ -29724,7 +29724,7 @@ tbl31 = {
 				end
 				if not tbl41._sg or not tbl41._sg.Parent then
 					tbl41._sg = Instance.new("ScreenGui")
-					tbl41._sg.Name = "VX7_ESPBox2D"
+					tbl41._sg.Name = "Cyro_ESPBox2D"
 					tbl41._sg.ResetOnSpawn = false
 					tbl41._sg.DisplayOrder = 998
 					tbl41._sg.IgnoreGuiInset = true
@@ -29815,7 +29815,7 @@ tbl31 = {
 			function v33()
 				if tbl41._renderConn then
 					pcall(function()
-						RunService:UnbindFromRenderStep("VX7_ESPBox2D")
+						RunService:UnbindFromRenderStep("Cyro_ESPBox2D")
 					end)
 					if type(tbl41._renderConn) == "userdata" then
 						tbl41._renderConn:Disconnect()
@@ -29847,7 +29847,7 @@ tbl31 = {
 				end)
 				if
 					not pcall(function()
-						RunService:BindToRenderStep("VX7_ESPBox2D", Enum.RenderPriority.Camera.Value + 2, tbl41._update)
+						RunService:BindToRenderStep("Cyro_ESPBox2D", Enum.RenderPriority.Camera.Value + 2, tbl41._update)
 					end)
 				then
 					tbl41._renderConn = RunService.RenderStepped:Connect(tbl41._update)
@@ -29858,7 +29858,7 @@ tbl31 = {
 			function v34()
 				if tbl41._renderConn then
 					pcall(function()
-						RunService:UnbindFromRenderStep("VX7_ESPBox2D")
+						RunService:UnbindFromRenderStep("Cyro_ESPBox2D")
 					end)
 					if type(tbl41._renderConn) == "userdata" then
 						tbl41._renderConn:Disconnect()
@@ -29919,7 +29919,7 @@ tbl31 = {
 				local frame6
 				if not tbl42._gui or not tbl42._gui.Parent then
 					tbl42._gui = Instance.new("ScreenGui")
-					tbl42._gui.Name = "VX7_ESPLine"
+					tbl42._gui.Name = "Cyro_ESPLine"
 					tbl42._gui.ResetOnSpawn = false
 					tbl42._gui.IgnoreGuiInset = true
 					tbl42._gui.DisplayOrder = 998
@@ -30061,7 +30061,7 @@ tbl31 = {
 						return
 					end
 					local highlight = Instance.new("Highlight")
-					highlight.Name = "VX7_ESPPlayer"
+					highlight.Name = "Cyro_ESPPlayer"
 					highlight.Adornee = adornee
 					highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 					highlight.FillTransparency = 0.7
@@ -30069,7 +30069,7 @@ tbl31 = {
 					highlight.FillColor = fn86(false)
 					highlight.OutlineColor = fn86(false)
 					pcall(function()
-						highlight:SetAttribute("VX7ESP", true)
+						highlight:SetAttribute("CyroESP", true)
 					end)
 					highlight.Parent = adornee
 					tbl57.highlight = highlight
@@ -30170,7 +30170,7 @@ tbl31 = {
 				end
 				local v45, v46, v47 = (function()
 					local ScreenGui = new("ScreenGui")
-					ScreenGui.Name = "VX7_EI_" .. arg.Name
+					ScreenGui.Name = "Cyro_EI_" .. arg.Name
 					ScreenGui.ResetOnSpawn = false
 					ScreenGui.DisplayOrder = 15
 					ScreenGui.IgnoreGuiInset = true
@@ -30403,7 +30403,7 @@ tbl31 = {
 				end
 				tbl16 = {}
 				pcall(function()
-					RunService:UnbindFromRenderStep("VX7_StretchRes")
+					RunService:UnbindFromRenderStep("Cyro_StretchRes")
 				end)
 				if type(_resConn) == "userdata" then
 					_resConn:Disconnect()
@@ -31167,19 +31167,19 @@ task.spawn(function()
 end)
 task.spawn(function()
 	task.wait(0.5)
-	local vx7, tbl36 =
-		localPlayer:FindFirstChild("PlayerGui") and (localPlayer.PlayerGui:FindFirstChild("Vx7")), tbl5 or {}
+	local cyroGui, tbl36 =
+		localPlayer:FindFirstChild("PlayerGui") and (localPlayer.PlayerGui:FindFirstChild("Cyro")), tbl5 or {}
 	tbl5, flag2 = {}, true
 	for i, v23 in ipairs(tbl36) do
 		i = tbl4[v23.key]
 		if i then
-			local str2 = "VX7_Float_" .. v23.key:gsub("^%l", string.upper)
-			if not (vx7 and (vx7:FindFirstChild(str2))) then
+			local str2 = "Cyro_Float_" .. v23.key:gsub("^%l", string.upper)
+			if not (cyroGui and (cyroGui:FindFirstChild(str2))) then
 				i()
 				task.wait()
 			end
-			if vx7 and v23.pos then
-				local v24 = vx7:FindFirstChild(str2)
+			if cyroGui and v23.pos then
+				local v24 = cyroGui:FindFirstChild(str2)
 				if v24 then
 					v24.Position = UDim2.new(v23.pos.sx or 0, v23.pos.ox or 0, v23.pos.sy or 0, v23.pos.oy or 0)
 					tbl22[str2] = v24.Position
@@ -31222,10 +31222,10 @@ end);
 		pcall(function() root.AssemblyLinearVelocity = Vector3.zero end)
 	end
 
-	if _G.__SawyerMirrorTpConn then
-		pcall(function() _G.__SawyerMirrorTpConn:Disconnect() end)
+	if _G.__CyroMirrorTpConn then
+		pcall(function() _G.__CyroMirrorTpConn:Disconnect() end)
 	end
-	_G.__SawyerMirrorTpConn = RunService.Heartbeat:Connect(function()
+	_G.__CyroMirrorTpConn = RunService.Heartbeat:Connect(function()
 		if Config.mirrorTpDownEnabled ~= true or not aimbotActive() then
 			table.clear(previousY)
 			return
@@ -31258,7 +31258,7 @@ end)();
 	local LoveBat = (function()
 		local LP = localPlayer
 		local SHOW_PRED_BALL = true   -- the neon prediction ball from the original script
-		local USE_UI_SPEED = false    -- false = original fixed 56.5 ; true = use Sawyer's Approach Speed box
+		local USE_UI_SPEED = false    -- false = original fixed 56.5 ; true = use Cyro's Approach Speed box
 		local COL = { accent2 = Color3.fromRGB(255, 120, 200), bg = Color3.fromRGB(18, 10, 24) }
 		local BAV2_ANG = "_GB_AngV"
 		local BAV2_ATT = "_GB_Att"
@@ -31568,8 +31568,8 @@ end)();
 	tbl36 = {
 		connection = nil,
 		swing = false,
-		attachmentName = "VX7AimbotMoveAttachment",
-		moverName = "VX7AimbotMoveVelocity",
+		attachmentName = "CyroAimbotMoveAttachment",
+		moverName = "CyroAimbotMoveVelocity",
 		minForce = 1000000,
 		maxForce = 50000000,
 		currentSpeed = function()
@@ -31703,11 +31703,11 @@ end)();
 			end
 		end,
 		update = function()
-			-- Sawyer's old PID/adaptive-prediction aimbot removed; Love Bat Bypass heartbeat step runs instead
+			-- Cyro's old PID/adaptive-prediction aimbot removed; Love Bat Bypass heartbeat step runs instead
 			LoveBat.heartbeat()
 		end,
 	}
-	function _G.__VX7ClearAimbotMover()
+	function _G.__CyroClearAimbotMover()
 		pcall(tbl36.clearMover)
 	end
 	function v(arg)
@@ -32310,13 +32310,13 @@ end)();
 end)()
 Config._buildQuickGui = function()
 	local screenGui = Instance.new("ScreenGui")
-	screenGui.Name = "VX7QuickButtons"
+	screenGui.Name = "CyroQuickButtons"
 	screenGui.ResetOnSpawn = false
 	screenGui.IgnoreGuiInset = true
 	screenGui.DisplayOrder = 120
 	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
-	Config._vx7QuickGui = screenGui
+	Config._cyroQuickGui = screenGui
 	local n18, n19, n20, n21, quickLayoutColumns, quickButtons =
 		58, 58, 6, 8, 2, type(tbl2.quickButtons) == "table" and tbl2.quickButtons or nil
 	if
@@ -32735,13 +32735,13 @@ Config._buildQuickGui = function()
 	function Config._createQuickButton(arg, arg2)
 		local n24, n25, frame =
 			(arg - 1) % quickLayoutColumns, math.floor((arg - 1) / quickLayoutColumns), Instance.new("Frame")
-		frame.Name = "VX7_" .. arg2.key
+		frame.Name = "Cyro_" .. arg2.key
 		frame.Size = UDim2.fromOffset(n18, n19)
 		arg = Config._savedQuickButtonPositions and Config._savedQuickButtonPositions[arg2.key]
 		frame.Position = arg and (UDim2.new(arg.sx or 0, arg.ox or 0, arg.sy or 0, arg.oy or 0))
 			or (UDim2.fromOffset(n22 + n24 * (n18 + n20), n23 + n25 * (n19 + n20)))
 		frame.BackgroundColor3 = Color3.fromRGB(12, 18, 48)
-		frame:SetAttribute("VX7ModeBtn", true)
+		frame:SetAttribute("CyroModeBtn", true)
 		frame.BorderSizePixel = 0
 		frame.ZIndex = 100
 		frame.Visible = not (Config.hiddenQuickButtons or {})[arg2.key]
@@ -32750,7 +32750,7 @@ Config._buildQuickGui = function()
 		Instance.new("UIScale", frame).Scale = Config.floatScale or 0.7
 		table.insert(tbl6, frame)
 		arg = Instance.new("UICorner", frame)
-		arg.Name = "VX7ButtonShape"
+		arg.Name = "CyroButtonShape"
 		arg.CornerRadius = Config.buttonShape == "Circle" and (UDim.new(1, 0)) or (UDim.new(0.2, 0))
 		local uiStroke = Instance.new("UIStroke", frame)
 		uiStroke.Color = Color3.fromRGB(12, 18, 48)
@@ -32996,7 +32996,7 @@ Config._buildQuickGui = function()
 	do
 		local PANEL_IMAGE_ID = 15090169122
 		local panel = Instance.new("Frame")
-		panel.Name = "VX7ButtonPanel"
+		panel.Name = "CyroButtonPanel"
 		panel.Active = false
 		panel.BorderSizePixel = 0
 		panel.BackgroundColor3 = Color3.fromRGB(4, 10, 46)
@@ -33110,4 +33110,4 @@ Config.carrySpeed = Config.carrySpeed or 16
 
 -- Signal to any keysystem/loader that the hub finished bootstrapping.
 -- (Real core would set this after decrypting the LPH buffer.)
-_G.VX7_LOADED = true
+_G.Cyro_LOADED = true
