@@ -5751,7 +5751,7 @@ do
                                             });
                                             fillGrad.Rotation = 0;
                                             p = fill; -- (legacy) shared upvalue, no longer trusted by the update loop
-                                            local stealUI = {fill = fill, track = ki, pct = Hi, status = ci, stroke = cardStroke, knob = knob};
+                                            local stealUI = {fill = fill, track = ki, pct = Hi, status = ci, stroke = cardStroke};
                                             -- Knob
                                             local knob = Instance.new("Frame", ki);
                                             knob.Name = "Knob";
@@ -5765,7 +5765,7 @@ do
                                             local knobStroke = Instance.new("UIStroke", knob);
                                             knobStroke.Color = Color3.fromRGB(180, 180, 190);
                                             knobStroke.Thickness = 1.5;
-                                            _G.__RealmStealKnob = knob;
+                                            _G.__RealmStealKnob = knob; stealUI.knob = knob;
                                             local function Fi(xi)
                                                 fillGrad.Color = ColorSequence.new({
                                                     ColorSequenceKeypoint.new(0, Color3.fromRGB(120, 120, 130)),
@@ -7844,7 +7844,45 @@ end; function _G.__RealmApplyUiScale(F) F = math.clamp(tonumber(F) or 1, 0.5, 1.
                                                     end;
                                                 end);
                                                 return F;
-                                            end; stepRow(T.Keybinds, "UI Scale", N.UIScale or 1, -397, 0.05, 0.5, 1.5, 2, function(F) F = math.floor(math.clamp(F, 0.5, 1.5) * 100 + 0.5) / 100; N.UIScale = F; _G.__RealmApplyUiScale(F); mi(); return F; end); stepRow(T.Keybinds, "Button Scale", _G.__RealmButtonsSize or 1, -396, 0.05, 0.5, 2, 2, function(F) F = math.floor(math.clamp(tonumber(F) or 1, 0.5, 2) * 100 + 0.5) / 100; _G.__RealmButtonsSize = F; N.MobileButtonScale = F; if _G.__RealmSetButtonsSize then pcall(_G.__RealmSetButtonsSize, F); end; mi(); return F; end); stepRow(T.Keybinds, "Steal Bar Scale", N.StealBarScale or 1, -395, 0.05, 0.5, 2, 2, function(F) F = math.floor(math.clamp(F, 0.5, 2) * 100 + 0.5) / 100; N.StealBarScale = F; _G.__RealmApplyStealScale(F); mi(); return F; end); stepRow(T.Keybinds, "Billboard Scale", N.BillboardScale or 1, -394, 0.05, 0.4, 2, 2, function(F) F = math.floor(math.clamp(F, 0.4, 2) * 100 + 0.5) / 100; N.BillboardScale = F; if _G.__RealmApplyBillboardScale then _G.__RealmApplyBillboardScale(F); end; mi(); return F; end); (function(runModule, ...)
+                                            end; stepRow(T.Keybinds, "UI Scale", N.UIScale or 1, -397, 0.05, 0.5, 1.5, 2, function(F) F = math.floor(math.clamp(F, 0.5, 1.5) * 100 + 0.5) / 100; N.UIScale = F; _G.__RealmApplyUiScale(F); mi(); return F; end); stepRow(T.Keybinds, "Button Scale", _G.__RealmButtonsSize or 1, -396, 0.05, 0.5, 2, 2, function(F) F = math.floor(math.clamp(tonumber(F) or 1, 0.5, 2) * 100 + 0.5) / 100; _G.__RealmButtonsSize = F; N.MobileButtonScale = F; if _G.__RealmSetButtonsSize then pcall(_G.__RealmSetButtonsSize, F); end; mi(); return F; end); stepRow(T.Keybinds, "Steal Bar Scale", N.StealBarScale or 1, -395, 0.05, 0.5, 2, 2, function(F) F = math.floor(math.clamp(F, 0.5, 2) * 100 + 0.5) / 100; N.StealBarScale = F; _G.__RealmApplyStealScale(F); mi(); return F; end); stepRow(T.Keybinds, "Billboard Scale", N.BillboardScale or 1, -394, 0.05, 0.4, 2, 2, function(F) F = math.floor(math.clamp(F, 0.4, 2) * 100 + 0.5) / 100; N.BillboardScale = F; if _G.__RealmApplyBillboardScale then _G.__RealmApplyBillboardScale(F); end; mi(); return F; end);
+do
+    local function resetStealBar()
+        _G._RealmHub_UI_AutoGrabBarPos = nil;
+        local bar = V:FindFirstChild("RealmAutoGrabBar");
+        if bar then bar.Position = UDim2.new(0.5, 0, 0, A and 56 or 70); end;
+        pcall(mi);
+        return true;
+    end;
+    _G.__RealmGuiPositionResetters = _G.__RealmGuiPositionResetters or {};
+    _G.__RealmGuiPositionResetters.StealBar = resetStealBar;
+    local function resetRow(label, btnText, order, cb)
+        local fr = Instance.new("Frame");
+        fr.Size = UDim2.new(1, 0, 0, Q.inputH);
+        fr.BackgroundColor3 = L.row; fr.BackgroundTransparency = 0.82; fr.BorderSizePixel = 0;
+        fr.LayoutOrder = order; fr.Parent = T.Keybinds;
+        o(fr, 10); _G.__RealmKeybindRowStyle(fr);
+        local lb = l(Instance.new("TextLabel"));
+        lb.Size = UDim2.new(1, A and -92 or -108, 1, 0); lb.Position = UDim2.new(0, A and 8 or 12, 0, 0);
+        lb.BackgroundTransparency = 1; lb.Text = label; lb.TextColor3 = Color3.fromRGB(255, 255, 255);
+        lb.TextSize = Q.textSize; lb.Font = Enum.Font.GothamBold; lb.TextXAlignment = Enum.TextXAlignment.Left; lb.Parent = fr;
+        local bt = l(Instance.new("TextButton"));
+        bt.Size = UDim2.fromOffset(A and 60 or 72, A and 22 or 26); bt.Position = UDim2.new(1, A and -66 or -80, 0.5, A and -11 or -13);
+        bt.BackgroundColor3 = L.accentDim; bt.BackgroundTransparency = 0.25; bt.BorderSizePixel = 0;
+        bt.Text = btnText; bt.TextColor3 = L.text; bt.TextSize = A and 8 or 9; bt.Font = Enum.Font.GothamBold;
+        bt.AutoButtonColor = false; bt.Parent = fr; o(bt, 6);
+        bt.MouseButton1Click:Connect(function()
+            local ok, res = pcall(cb);
+            bt.Text = (ok and res) and "DONE" or "N/A";
+            task.delay(1, function() if bt.Parent then bt.Text = btnText; end; end);
+        end);
+    end;
+    resetRow("Reset Steal Bar Position", "RESET", -393, resetStealBar);
+    resetRow("Reset Mobile Position", "RESET", -392, function()
+        if type(_G.__RealmResetButtonPositions) ~= "function" then return false; end;
+        _G.__RealmResetButtonPositions();
+        return true;
+    end);
+end; (function(runModule, ...)
     local ok, err = pcall(runModule, ...)
     if not ok then
         warn("[Realm][VX background theme] init failed: " .. tostring(err))
