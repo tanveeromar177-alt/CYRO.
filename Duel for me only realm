@@ -2129,7 +2129,7 @@ do
                 table.insert(Ai, "M:skyMode=" .. tostring(_G.__RealmSkyChangerMode or "blue"));
                 table.insert(Ai, "M:skyTheme=" .. tostring(_G.__RealmSkyMode or "Off"));
                 table.insert(Ai, "M:katanaIndex=" .. tostring(_G.__katanaGetIndex and _G.__katanaGetIndex() or 1));
-                table.insert(Ai, "M:autoStealMode=" .. (k == "v2" and "v2" or "v1"));
+                table.insert(Ai, "M:autoStealMode=" .. (k == "v2" and "v2" or k == "v3" and "v3" or "v1"));
                 table.insert(Ai, "M:carrySpeedMode=" .. tostring(n or "v1"));
                 table.insert(Ai, "M:dropMode=" .. (_G.__RealmDropMode == "Jump Drop" and "Jump Drop" or "Stand Drop"));
                 table.insert(Ai, "M:infJumpMode=" .. tostring(_G.__RealmInfJumpMode or "hold"));
@@ -2403,7 +2403,7 @@ do
                             elseif key == "katanaIndex" then
                                 _G.__savedKatanaIndex = tonumber(val);
                             elseif key == "autoStealMode" then
-                                k = (val == "v2" and "v2" or "v1");
+                                k = (val == "v2" and "v2" or val == "v3" and "v3" or "v1"); if _G.__RealmRefreshAutoGrabVersion then pcall(_G.__RealmRefreshAutoGrabVersion); end;
                             elseif key == "carrySpeedMode" then
                                 if val == "v1" or val == "v2" then n = val; end;
                             elseif key == "optimizerMode" then
@@ -4247,12 +4247,547 @@ do
                                         wi(true);
                                         task.spawn(function() for pi, pi in ipairs(Wi.hold) do task.spawn(function() pcall(pi); end); end; while ji == ki.generation and oi.AUTO_STEAL_ENABLED and k == "v2" and m:GetAttribute("Stealing") ~= true and ai.Parent do if ki.paused then if Li(ai) <= Bi.TRIGGER_RADIUS then ki.paused = false; ki.pauseTime = nil; ki.phase = "finishing"; Ti = tick() - Bi.HOLD_TARGET * Bi.STEAL_DURATION; else if not ki.pauseTime then ki.pauseTime = tick(); elseif tick() - ki.pauseTime >= Bi.PAUSE_TIMEOUT then break; end; ki.progress = Bi.HOLD_TARGET; J = ki.progress; qi.label = "80%"; task.wait(0.05); continue; end; end; local Li = math.clamp((tick() - Ti) / Bi.STEAL_DURATION, 0, 1); ki.progress = Li; J = Li; qi.label = math.floor(Li * 100 + 0.5) .. "%"; if li and Li >= Bi.HOLD_TARGET then li = false; ki.paused = true; ki.pauseTime = tick(); ki.progress = Bi.HOLD_TARGET; J = ki.progress; ki.phase = "waitingRange"; qi.phase = "waitingRange"; elseif Li >= 1 then ki.phase = "triggering"; for Li, Li in ipairs(Wi.trigger) do task.spawn(function() pcall(Li); end); end; Zi = true; break; end; task.wait(0.05); end; if ji ~= ki.generation then return; end; ki.active = false; ki.busy = false; ki.paused = false; ki.pauseTime = nil; Wi.ready = true; qi.active = false; qi.lastResultTime = tick(); wi(false); if Zi then ki.totalSteals = ki.totalSteals + 1; ki.lastResult = "Stole"; ki.phase = "success"; qi.totalSteals = qi.totalSteals + 1; qi.lastResult = "Stole"; else ki.failedSteals = ki.failedSteals + 1; ki.lastResult = "Missed window"; ki.phase = "failed"; qi.failedSteals = qi.failedSteals + 1; qi.lastResult = "Missed window"; end; task.wait(Bi.COOLDOWN); if ji == ki.generation then ki.progress = 0; J = 0; ki.phase = "idle"; end; end);
                                     end;
+local AGV = {};
+_G.__RealmAutoStealEngines = AGV;
+do
+    local ReplicatedStorage = game:GetService("ReplicatedStorage");
+    local CK = {LIST_MAX_AGE = 1, LIST_EMPTY_AGE = 0.05, LIST_DIRTY_AGE = 0.02, LEASH = 1.15, MAX_SKIP = 0.35, FLASH = 0.15, PAUSE_TIMEOUT = 2.2, TRIGGER = 14, DELAY = 0.04, STOP_RADIUS = 9, STOP_TIME = 0.96, STOP_AT = 0.90, DEFAULT_RADIUS = 70, DEFAULT_DURATION = 1.3, DEFAULT_DELAY = 0.02};
+    local function weak() return setmetatable({}, {__mode = "k"}); end;
+    local function czOnFlag() return oi.AUTO_STEAL_ENABLED == true and k == "v2"; end;
+    local function agvCarrying() return m:GetAttribute("Stealing") == true; end;
+    local function agvRoot(character) return character and (character:FindFirstChild("HumanoidRootPart") or character:FindFirstChild("UpperTorso")); end;
+    local function agvNum(value, lo, hi, fallback)
+        local n = tonumber(value);
+        if not n or n ~= n then n = fallback; end;
+        return math.clamp(n, lo, hi);
+    end;
+    local function agvProgress(p)
+        p = math.clamp(tonumber(p) or 0, 0, 1);
+        J = p;
+        qi.label = math.floor(p * 100 + 0.5) .. "%";
+    end;
+    local function agvIsMyPlot(plot)
+        local sign = plot and plot:FindFirstChild("PlotSign");
+        local yourBase = sign and sign:FindFirstChild("YourBase");
+        return yourBase ~= nil and yourBase:IsA("BillboardGui") and yourBase.Enabled == true;
+    end;
+    local function agvCallbacks(store, prompt)
+        local cached = store[prompt];
+        if cached then return cached; end;
+        local data = {hold = {}, trigger = {}};
+        if type(getconnections) == "function" then
+            local function collect(signal, out)
+                local ok, connections = pcall(getconnections, signal);
+                if not ok or type(connections) ~= "table" then return; end;
+                for _, connection in ipairs(connections) do
+                    local okFn, callback = pcall(function() return connection.Function; end);
+                    if okFn and type(callback) == "function" then out[#out + 1] = callback; end;
+                end;
+            end;
+            collect(prompt.PromptButtonHoldBegan, data.hold);
+            collect(prompt.Triggered, data.trigger);
+        end;
+        store[prompt] = data;
+        return data;
+    end;
+
+    -- ===================== V2: CZ logic =====================
+    local CZ = {generation = 0, busy = false, busySince = 0, confirming = false, nextPrefetch = 0, cooldownUntil = 0, list = {}, listAt = 0, dirty = true, watchRoot = nil, watch = {}, flashUntil = 0, uiState = nil, remote = nil};
+    CZ.callbacks, CZ.skip, CZ.fails, CZ.holdOrig = weak(), weak(), weak(), weak();
+    AGV.cz = CZ;
+    local czStartNext;
+    local function czShow(state, force)
+        if CZ.uiState == state and not force then return; end;
+        CZ.uiState = state;
+        agvProgress(state == "stolen" and 1 or 0);
+    end;
+    local function czFlash(state)
+        CZ.flashUntil = os.clock() + CK.FLASH;
+        czShow(state, true);
+    end;
+    local function czUnwatch()
+        for _, connection in ipairs(CZ.watch) do pcall(function() connection:Disconnect(); end); end;
+        CZ.watch = {};
+        CZ.watchRoot = nil;
+    end;
+    local function czWatch(plotsRoot)
+        if CZ.watchRoot == plotsRoot then return; end;
+        czUnwatch();
+        CZ.watchRoot = plotsRoot;
+        local function onChange(instance)
+            if instance:IsA("ProximityPrompt") or instance.Name == "PromptAttachment" or instance.Name == "AnimalPodiums" or instance.Name == "Spawn" then CZ.dirty = true; end;
+        end;
+        local function markDirty() CZ.dirty = true; end;
+        CZ.watch[#CZ.watch + 1] = plotsRoot.DescendantAdded:Connect(onChange);
+        CZ.watch[#CZ.watch + 1] = plotsRoot.DescendantRemoving:Connect(onChange);
+        CZ.watch[#CZ.watch + 1] = plotsRoot.ChildAdded:Connect(markDirty);
+        CZ.watch[#CZ.watch + 1] = plotsRoot.ChildRemoved:Connect(markDirty);
+    end;
+    local function czRebuild()
+        local prompts, seen = {}, {};
+        local plotsRoot = workspace:FindFirstChild("Plots");
+        if plotsRoot then
+            czWatch(plotsRoot);
+            for _, plot in ipairs(plotsRoot:GetChildren()) do
+                if not agvIsMyPlot(plot) then
+                    local podiums = plot:FindFirstChild("AnimalPodiums");
+                    if podiums then
+                        for _, podium in ipairs(podiums:GetChildren()) do
+                            local base = podium:FindFirstChild("Base");
+                            local spawnPart = base and base:FindFirstChild("Spawn");
+                            local attachment = spawnPart and spawnPart:FindFirstChild("PromptAttachment");
+                            if attachment then
+                                for _, prompt in ipairs(attachment:GetChildren()) do
+                                    if prompt:IsA("ProximityPrompt") and not seen[prompt] then
+                                        seen[prompt] = true;
+                                        prompts[#prompts + 1] = {prompt = prompt, part = spawnPart, name = podium.Name};
+                                    end;
+                                end;
+                            end;
+                        end;
+                    end;
+                end;
+            end;
+        else
+            czUnwatch();
+        end;
+        CZ.list = prompts;
+        CZ.listAt = os.clock();
+        CZ.dirty = false;
+    end;
+    local function czFindNearest(root, now)
+        local age = now - CZ.listAt;
+        if (CZ.dirty and age > CK.LIST_DIRTY_AGE) or age > (#CZ.list == 0 and CK.LIST_EMPTY_AGE or CK.LIST_MAX_AGE) then czRebuild(); end;
+        local radius = math.min(agvNum(P.Radius, 0.5, 500, CK.DEFAULT_RADIUS), CK.TRIGGER);
+        local origin = root.Position;
+        local best, bestName, bestPart, bestDistance = nil, nil, nil, math.huge;
+        for _, entry in ipairs(CZ.list) do
+            local prompt, part = entry.prompt, entry.part;
+            if prompt.Parent and part.Parent and prompt.Enabled then
+                local blockedUntil = CZ.skip[prompt];
+                if not blockedUntil or blockedUntil <= now then
+                    local distance = (part.Position - origin).Magnitude;
+                    if distance <= radius and distance < bestDistance and string.lower(tostring(prompt.ActionText or "")):find("steal", 1, true) then
+                        best, bestName, bestPart, bestDistance = prompt, entry.name, part, distance;
+                    end;
+                end;
+            end;
+        end;
+        return best, bestName, bestPart;
+    end;
+    local function czHoldDuration(prompt)
+        local original = CZ.holdOrig[prompt];
+        if original == nil then
+            local ok, value = pcall(function() return prompt.HoldDuration; end);
+            original = (ok and type(value) == "number") and value or 0;
+            CZ.holdOrig[prompt] = original;
+        end;
+        return original;
+    end;
+    local function czPrefetch(root, now)
+        if now < CZ.nextPrefetch then return; end;
+        CZ.nextPrefetch = now + 0.05;
+        local reach = agvNum(P.Radius, 0.5, 500, CK.DEFAULT_RADIUS) * CK.LEASH;
+        local warmed = 0;
+        for _, entry in ipairs(CZ.list) do
+            local prompt, part = entry.prompt, entry.part;
+            if not CZ.callbacks[prompt] and prompt.Parent and part.Parent and (part.Position - root.Position).Magnitude <= reach then
+                agvCallbacks(CZ.callbacks, prompt);
+                czHoldDuration(prompt);
+                warmed = warmed + 1;
+                if warmed >= 4 then return; end;
+            end;
+        end;
+    end;
+    local function czFireAll(callbacks)
+        for _, callback in ipairs(callbacks) do task.spawn(callback); end;
+    end;
+    local function czRemote()
+        if CZ.remote and CZ.remote.Parent then return CZ.remote; end;
+        local found = ReplicatedStorage:FindFirstChild("StealAnimal");
+        CZ.remote = (found and found:IsA("RemoteEvent")) and found or nil;
+        return CZ.remote;
+    end;
+    local function czFireSteal(prompt, callbacks, podiumName, attempt)
+        local methods = {};
+        if #callbacks.trigger > 0 then
+            methods[#methods + 1] = function() czFireAll(callbacks.trigger); return true; end;
+        end;
+        if type(fireproximityprompt) == "function" then
+            methods[#methods + 1] = function() return pcall(fireproximityprompt, prompt); end;
+        end;
+        local remote = podiumName and czRemote();
+        if remote then
+            methods[#methods + 1] = function() return pcall(function() remote:FireServer(podiumName); end); end;
+        end;
+        methods[#methods + 1] = function() return pcall(function() prompt:InputHoldBegin(); prompt:InputHoldEnd(); end); end;
+        if #methods == 0 then return false; end;
+        return methods[((attempt - 1) % #methods) + 1]();
+    end;
+    local function czConfirm(prompt, generation, timeout)
+        local deadline = os.clock() + timeout;
+        repeat
+            if agvCarrying() or not prompt.Parent or not prompt.Enabled then return true; end;
+            if generation ~= CZ.generation then return false; end;
+            c.Heartbeat:Wait();
+        until os.clock() >= deadline;
+        return agvCarrying() or not prompt.Parent or not prompt.Enabled;
+    end;
+    local function czCancelCurrent()
+        CZ.generation = CZ.generation + 1;
+        CZ.busy = false;
+        CZ.confirming = false;
+        CZ.flashUntil = 0;
+        czShow("idle", true);
+        wi(false);
+    end;
+    local function czBegin(prompt, podiumName, part)
+        if CZ.busy or CZ.confirming or not prompt.Parent or not prompt.Enabled then return; end;
+        CZ.busy = true;
+        CZ.busySince = os.clock();
+        CZ.generation = CZ.generation + 1;
+        local generation = CZ.generation;
+        CZ.flashUntil = 0;
+        CZ.uiState = "stealing";
+        agvProgress(0);
+        wi(true);
+        task.spawn(function()
+            local outcome = "aborted";
+            local callbacks = agvCallbacks(CZ.callbacks, prompt);
+            local duration = agvNum(P.Duration, 0.05, 30, CK.DEFAULT_DURATION);
+            local origHold = czHoldDuration(prompt);
+            if origHold >= 0.05 and origHold < duration then duration = origHold; end;
+            local leash = agvNum(P.Radius, 0.5, 500, CK.DEFAULT_RADIUS) * CK.LEASH;
+            local started = os.clock();
+            local stopTime, stopRadius, stopAt = CK.STOP_TIME, CK.STOP_RADIUS, CK.STOP_AT;
+            local reachedPause = false;
+            local function alive()
+                return generation == CZ.generation and oi.AUTO_STEAL_ENABLED == true and k == "v2" and prompt.Parent ~= nil and prompt.Enabled;
+            end;
+            local function actor()
+                local character = m.Character;
+                local humanoid = character and character:FindFirstChildOfClass("Humanoid");
+                local root = agvRoot(character);
+                if not (humanoid and root and part.Parent and humanoid.Health > 0) then return nil; end;
+                return root;
+            end;
+            pcall(function()
+                pcall(function() prompt.HoldDuration = 0; end);
+                czFireAll(callbacks.hold);
+                while alive() and os.clock() - started < stopTime do
+                    local root = actor();
+                    if not root then break; end;
+                    if agvCarrying() then outcome = "fired"; break; end;
+                    if (root.Position - part.Position).Magnitude > leash then break; end;
+                    agvProgress(math.clamp((os.clock() - started) / duration, 0, stopAt));
+                    c.Heartbeat:Wait();
+                end;
+                if outcome ~= "fired" and alive() then
+                    agvProgress(stopAt);
+                    local waitStarted = os.clock();
+                    while alive() and os.clock() - waitStarted <= CK.PAUSE_TIMEOUT do
+                        local root = actor();
+                        if not root then break; end;
+                        if agvCarrying() then outcome = "fired"; break; end;
+                        local distance = (root.Position - part.Position).Magnitude;
+                        if distance > leash then break; end;
+                        if distance <= stopRadius then reachedPause = true; break; end;
+                        c.Heartbeat:Wait();
+                    end;
+                end;
+                if outcome ~= "fired" and reachedPause and alive() then
+                    local finalStarted = os.clock();
+                    local finalDuration = math.max(duration - stopTime, 0.05);
+                    while alive() do
+                        local root = actor();
+                        if not root then break; end;
+                        if agvCarrying() then outcome = "fired"; break; end;
+                        if (root.Position - part.Position).Magnitude > leash then break; end;
+                        local finalProgress = math.clamp((os.clock() - finalStarted) / finalDuration, 0, 1);
+                        agvProgress(stopAt + finalProgress * (1 - stopAt));
+                        if finalProgress >= 1 then
+                            outcome = czFireSteal(prompt, callbacks, podiumName, 1) and "fired" or "missed";
+                            break;
+                        end;
+                        c.Heartbeat:Wait();
+                    end;
+                end;
+            end);
+            local delay = agvNum(CK.DELAY, 0.03, 5, CK.DEFAULT_DELAY);
+            if outcome == "fired" then
+                local pingS = 0.1;
+                local okP, seconds = pcall(function() return m:GetNetworkPing(); end);
+                if okP and tonumber(seconds) and tonumber(seconds) > 0 then pingS = tonumber(seconds); end;
+                local gap = math.clamp(pingS * 0.6 + 0.015, 0.035, 0.1);
+                CZ.skip[prompt] = os.clock() + gap * 3 + delay;
+                CZ.confirming = true;
+                task.spawn(function()
+                    local okConfirm, confirmed = pcall(function()
+                        local result = czConfirm(prompt, generation, gap);
+                        local retries = 0;
+                        while not result and retries < 3 and czOnFlag() and generation == CZ.generation do
+                            retries = retries + 1;
+                            if not czFireSteal(prompt, callbacks, podiumName, retries + 1) then break; end;
+                            result = czConfirm(prompt, generation, gap);
+                        end;
+                        return result;
+                    end);
+                    if generation ~= CZ.generation then return; end;
+                    if not okConfirm then confirmed = false; end;
+                    local t = os.clock();
+                    if confirmed then
+                        CZ.fails[prompt] = nil;
+                        CZ.callbacks[prompt] = nil;
+                        CZ.skip[prompt] = t + delay;
+                        CZ.dirty = true;
+                        qi.totalSteals = (qi.totalSteals or 0) + 1;
+                        qi.lastResult = "Stole";
+                        if czOnFlag() and not CZ.busy then czFlash("stolen"); end;
+                    else
+                        local fails = (CZ.fails[prompt] or 0) + 1;
+                        CZ.fails[prompt] = fails;
+                        CZ.callbacks[prompt] = nil;
+                        CZ.skip[prompt] = t + math.min(delay * (2 ^ (fails - 1)), CK.MAX_SKIP);
+                        qi.failedSteals = (qi.failedSteals or 0) + 1;
+                        qi.lastResult = "Missed window";
+                        if czOnFlag() and not CZ.busy then czFlash("missed"); end;
+                    end;
+                    CZ.confirming = false;
+                    if czOnFlag() and not agvCarrying() and czStartNext then pcall(czStartNext, os.clock()); end;
+                end);
+                if generation ~= CZ.generation then return; end;
+                CZ.busy = false;
+                wi(false);
+                CZ.cooldownUntil = os.clock();
+                czShow("searching", true);
+                return;
+            end;
+            local now = os.clock();
+            if outcome == "missed" then
+                local fails = (CZ.fails[prompt] or 0) + 1;
+                CZ.fails[prompt] = fails;
+                CZ.skip[prompt] = now + math.min(delay * (2 ^ (fails - 1)), CK.MAX_SKIP);
+            else
+                CZ.skip[prompt] = now + delay;
+            end;
+            if generation ~= CZ.generation then return; end;
+            CZ.busy = false;
+            wi(false);
+            CZ.cooldownUntil = 0;
+            if outcome == "missed" then
+                qi.failedSteals = (qi.failedSteals or 0) + 1;
+                qi.lastResult = "Missed window";
+                czFlash("missed");
+            else
+                czShow("searching", true);
+            end;
+            if czOnFlag() and not agvCarrying() and czStartNext then
+                task.defer(function() pcall(czStartNext, os.clock()); end);
+            end;
+        end);
+    end;
+    local function czTryStart(now)
+        local character = m.Character;
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid");
+        local root = agvRoot(character);
+        if not (humanoid and root and humanoid.Health > 0) then return false; end;
+        local ok, prompt, name, part = pcall(czFindNearest, root, now);
+        if ok then pcall(czPrefetch, root, now); end;
+        if ok and prompt then
+            czBegin(prompt, name, part);
+            return true;
+        end;
+        return false;
+    end;
+    czStartNext = function(now)
+        if not czOnFlag() or CZ.busy or CZ.confirming or agvCarrying() then return; end;
+        czTryStart(now);
+    end;
+    function CZ.step()
+        if not czOnFlag() or CZ.confirming or agvCarrying() then return; end;
+        local now = os.clock();
+        if CZ.busy then
+            local timeout = math.max(3.5, agvNum(P.Duration, 0.05, 30, CK.DEFAULT_DURATION) + CK.PAUSE_TIMEOUT + 1.5);
+            if now - CZ.busySince > timeout then czCancelCurrent(); end;
+            return;
+        end;
+        if now < CZ.cooldownUntil then return; end;
+        if not czTryStart(now) and now >= CZ.flashUntil then czShow("searching"); end;
+    end;
+    function CZ.cancel(full)
+        czCancelCurrent();
+        CZ.cooldownUntil = 0;
+        CZ.dirty = true;
+        if full then
+            czUnwatch();
+            CZ.list, CZ.listAt = {}, 0;
+            CZ.callbacks, CZ.skip, CZ.fails, CZ.holdOrig = weak(), weak(), weak(), weak();
+        end;
+    end;
+
+    -- ===================== V3: MVP logic =====================
+    local MVP = {generation = 0, busy = false, cooldownUntil = 0, data = weak()};
+    AGV.mvp = MVP;
+    local function mvpFindNearest(root)
+        local plots = workspace:FindFirstChild("Plots");
+        if not plots then return nil; end;
+        local best, bestDist, bestName = nil, math.huge, nil;
+        for _, plot in ipairs(plots:GetChildren()) do
+            if not agvIsMyPlot(plot) then
+                local pods = plot:FindFirstChild("AnimalPodiums");
+                if pods then
+                    for _, pod in ipairs(pods:GetChildren()) do
+                        pcall(function()
+                            local spawnPart = pod.Base and pod.Base:FindFirstChild("Spawn");
+                            if spawnPart then
+                                local dist = (spawnPart.Position - root.Position).Magnitude;
+                                if dist < bestDist and dist <= CK.TRIGGER then
+                                    local att = spawnPart:FindFirstChild("PromptAttachment");
+                                    if att then
+                                        for _, child in ipairs(att:GetChildren()) do
+                                            if child:IsA("ProximityPrompt") and child.ActionText and child.ActionText:find("Steal") then
+                                                best, bestDist, bestName = child, dist, pod.Name;
+                                                break;
+                                            end;
+                                        end;
+                                    end;
+                                end;
+                            end;
+                        end);
+                    end;
+                end;
+            end;
+        end;
+        return best, bestName;
+    end;
+    local function mvpDo(prompt, name)
+        if MVP.busy then return; end;
+        local data = MVP.data[prompt];
+        if not data then
+            data = {hold = {}, trigger = {}, ready = true};
+            pcall(function()
+                if getconnections then
+                    for _, conn in ipairs(getconnections(prompt.PromptButtonHoldBegan)) do
+                        if conn.Function then table.insert(data.hold, conn.Function); end;
+                    end;
+                    for _, conn in ipairs(getconnections(prompt.Triggered)) do
+                        if conn.Function then table.insert(data.trigger, conn.Function); end;
+                    end;
+                end;
+            end);
+            MVP.data[prompt] = data;
+        end;
+        if not data.ready then return; end;
+        data.ready = false;
+        MVP.busy = true;
+        MVP.generation = MVP.generation + 1;
+        local generation = MVP.generation;
+        wi(true);
+        agvProgress(0);
+        task.spawn(function()
+            local radius = agvNum(P.Radius, 10, 150, 61);
+            local duration = agvNum(P.Duration, 0.05, 30, CK.DEFAULT_DURATION);
+            local stopTime, stopRadius, stopAt = CK.STOP_TIME, CK.STOP_RADIUS, CK.STOP_AT;
+            local fired = false;
+            local function alive()
+                return generation == MVP.generation and oi.AUTO_STEAL_ENABLED == true and k == "v3";
+            end;
+            for _, f in ipairs(data.hold) do task.spawn(f); end;
+            local start = tick();
+            while alive() do
+                local t = tick() - start;
+                if t >= stopTime then break; end;
+                agvProgress(t / duration);
+                if not prompt.Parent then break; end;
+                local hrp = m.Character and m.Character:FindFirstChild("HumanoidRootPart");
+                if hrp and (hrp.Position - prompt.Parent.Parent.Position).Magnitude > radius then break; end;
+                task.wait();
+            end;
+            agvProgress(stopAt);
+            local t2 = tick();
+            while alive() do
+                if tick() - t2 > CK.PAUSE_TIMEOUT then
+                    data.ready = true;
+                    MVP.busy = false;
+                    wi(false);
+                    agvProgress(0);
+                    local rootNow = m.Character and m.Character:FindFirstChild("HumanoidRootPart");
+                    if rootNow and alive() then
+                        local np, nn = mvpFindNearest(rootNow);
+                        if np then mvpDo(np, nn); end;
+                    end;
+                    return;
+                end;
+                if not prompt.Parent then break; end;
+                local hrp = m.Character and m.Character:FindFirstChild("HumanoidRootPart");
+                if hrp then
+                    local d = (hrp.Position - prompt.Parent.Parent.Position).Magnitude;
+                    if d <= stopRadius then break; end;
+                    if d > radius then
+                        data.ready = true;
+                        MVP.busy = false;
+                        wi(false);
+                        agvProgress(0);
+                        return;
+                    end;
+                end;
+                task.wait();
+            end;
+            if alive() then
+                local fs = tick();
+                local fd = math.max(duration - stopTime, 0.05);
+                while true do
+                    local fp = math.clamp((tick() - fs) / fd, 0, 1);
+                    agvProgress(stopAt + fp * (1 - stopAt));
+                    if fp >= 1 and not fired then
+                        fired = true;
+                        pcall(function()
+                            for _, f in ipairs(data.trigger) do task.spawn(f); end;
+                            local r = ReplicatedStorage:FindFirstChild("StealAnimal");
+                            if r and name then r:FireServer(name); end;
+                            if prompt then prompt:Fire(); end;
+                        end);
+                        break;
+                    end;
+                    task.wait();
+                end;
+            end;
+            data.ready = true;
+            if generation == MVP.generation then
+                MVP.busy = false;
+                wi(false);
+                agvProgress(0);
+                if fired then
+                    MVP.cooldownUntil = os.clock() + 0.4;
+                    qi.totalSteals = (qi.totalSteals or 0) + 1;
+                    qi.lastResult = "Stole";
+                end;
+            end;
+        end);
+    end;
+    function MVP.step()
+        if MVP.busy or os.clock() < MVP.cooldownUntil then return; end;
+        local root = m.Character and m.Character:FindFirstChild("HumanoidRootPart");
+        if not root then return; end;
+        local prompt, name = mvpFindNearest(root);
+        if prompt then mvpDo(prompt, name); end;
+    end;
+    function MVP.cancel()
+        MVP.generation = MVP.generation + 1;
+        MVP.busy = false;
+    end;
+
+    function AGV.cancel(full)
+        CZ.cancel(full);
+        MVP.cancel();
+    end;
+end;
                                     local function Li()
                                         if Si then
                                             return;
                                         end;
                                         local Bi = 0;
-                                        Si = c.Heartbeat:Connect(function(ji) Bi += ji or 0; if Bi < 0.15 then return; end; Bi = 0; if not oi.AUTO_STEAL_ENABLED then return; end; if m:GetAttribute("Stealing") == true then return; end; if _G.__RealmAutoGrabRagdollBlocked == true then return; end; if qi.active or f.busy or i.busy or ki.busy then return; end; if k == "v2" then ji = gi(P.Radius); if ji then ei(ji); end; return; end; if k == "v1" then ji = gi(P.Radius); if ji then yi(ji); end; return; end; end);
+                                        Si = c.Heartbeat:Connect(function(ji) Bi += ji or 0; if Bi < ((k == "v2" or k == "v3") and 0 or 0.15) then return; end; Bi = 0; if not oi.AUTO_STEAL_ENABLED then return; end; if m:GetAttribute("Stealing") == true then return; end; if _G.__RealmAutoGrabRagdollBlocked == true then return; end; if k == "v2" then pcall(AGV.cz.step); return; end; if k == "v3" then pcall(AGV.mvp.step); return; end; if qi.active or f.busy or i.busy or ki.busy or AGV.cz.busy or AGV.mvp.busy then return; end; if k == "v2" then ji = gi(P.Radius); if ji then ei(ji); end; return; end; if k == "v1" then ji = gi(P.Radius); if ji then yi(ji); end; return; end; end);
                                     end;
                                     function _G.RealmAutoStealRunCycle(gi, Bi)
                                         return _i (gi, Bi);
@@ -4298,7 +4833,7 @@ do
                                         task.defer(gi, m.Character);
                                     end;
                                     _G.__RealmTrackConn (m.CharacterAdded:Connect(function(Pi) task.wait(0.5); gi(Pi); if E["auto steal"] then oi.AUTO_STEAL_ENABLED = false; if Si then Si:Disconnect(); Si = nil; end; oi.AUTO_STEAL_ENABLED = true; xi(); Li(); end; end));
-                                    _G.RealmAutoGrab = {GetMode = function() return k; end, SetMode = function(Pi) if Pi ~= "v1" and Pi ~= "v2" then return false; end; k = Pi; mi(); return true; end};
+                                    _G.RealmAutoGrab = {GetMode = function() return k; end, SetMode = function(Pi) if Pi ~= "v1" and Pi ~= "v2" and Pi ~= "v3" then return false; end; if k == Pi then return true; end; k = Pi; AGV.cancel(true); J = 0; if E["auto steal"] and oi.AUTO_STEAL_ENABLED then pcall(function() if autoStealDisableInternal then autoStealDisableInternal(); end; if W["auto steal"] then W["auto steal"](true); end; end); end; mi(); return true; end};
                                     local function Pi()
                                         o();
                                         xi();
@@ -4318,6 +4853,7 @@ do
                                         J, zi = 0, {};
                                         f.busy = false;
                                         f.data = {};
+                                        AGV.cancel(true);
                                         if i then
                                             i.generation = i.generation + 1;
                                             i.busy = false;
@@ -5780,7 +6316,7 @@ do
                                             local Pi, ci_w, ii_w, Qi_w = barW, barW, A and 205 or 280, barW;
                                             local Fi_exp = true;
                                             local function xi(_i) end;
-                                            local Fi_mode = {v1 = "v1", v2 = "v2"};
+                                            local Fi_mode = {v1 = "v1", v2 = "v2", v3 = "v3"};
                                             local function xi_mode(_i) return Fi_mode[_i] or Fi_mode.v1; end;
                                             local Fi = Instance.new("TextLabel", stealCard);
                                             Fi.Size = UDim2.new(0, 0, 0, 0);
@@ -5829,7 +6365,7 @@ do
                                                 end));
                                             end;
                                             local Ei = {displayProgress = 0, radiusProgress = 0, targetInRadius = false, radiusCheckElapsed = 0, uiElapsed = 0, lastVisible = nil, lastPercent = nil, lastActive = nil, lastMode = nil};
-                                            _G.__RealmTrackConn (c.Heartbeat:Connect(function(Pi) Ei.uiElapsed = Ei.uiElapsed + (Pi or 0); if Ei.uiElapsed < 0.05 then return; end; Pi = Ei.uiElapsed; Ei.uiElapsed = 0; if Ei.lastMode ~= k then Ei.lastMode = k; Fi.Text = "Realm Auto Grab " .. tostring(xi_mode(k)); end; if E["auto steal"] ~= true and(J or 0) <= 0 and Ei.displayProgress <= 0.001 then if Ei.lastVisible ~= false then Y.Visible = false; Ei.lastVisible = false; end; return; end; Ei.radiusCheckElapsed = Ei.radiusCheckElapsed + (Pi or 0); local xi = _G.__RealmAutoGrabRagdollBlocked == true; if xi then Ei.targetInRadius = false; Ei.radiusProgress = 0; end; if Ei.radiusCheckElapsed >= 0.25 then Ei.radiusCheckElapsed = 0; Ei.targetInRadius = false; local _i = StealState and StealState.active or f and f.busy or V3New and V3New.busy or V2Grab and V2Grab.busy; if not xi and not _i and E["auto steal"] == true and _G.__RealmAutoGrabTargetInRadius then local f = math.clamp(tonumber(P.Radius) or 65, 10, 150); local _i, Li = pcall(_G.__RealmAutoGrabTargetInRadius, f); Ei.targetInRadius = _i and Li == true; end; end; local f = xi and 0 or(math.clamp(J or 0, 0, 1)); if Ei.targetInRadius then if f > 0 then Ei.radiusProgress = f; else xi = math.max(0.1, tonumber(P.Duration) or 1.3); Ei.radiusProgress = Ei.radiusProgress + (Pi or 0) / xi; if Ei.radiusProgress >= 1 then Ei.radiusProgress = 0; end; end; else Ei.radiusProgress = 0; end; local J, xi = math.max(f, Ei.radiusProgress), stealUI.track.AbsoluteSize.X; xi = if(if xi <= 0 then Y.AbsoluteSize.X - (A and 76 or 88) else xi) <= 0 then A and 192 or 222 else if xi <= 0 then Y.AbsoluteSize.X - (A and 76 or 88) else xi; local ki, _i, Li = math.clamp(J * xi, 0, xi), Ei.displayProgress * xi, J > Ei.displayProgress and 18 or 22; _i += (ki - _i) * math.min(Li * Pi, 1); _i = if math.abs(_i - ki) < 0.5 then ki else _i; Ei.displayProgress = xi > 0 and(math.clamp(_i / xi, 0, 1)) or 0; stealUI.fill.Size = UDim2.new(0, _i, 1, 0); stealUI.knob.Position = UDim2.new(0, math.clamp(_i, 0, xi), 0.5, 0); Li = E["auto steal"] == true or J > 0; if Li ~= Ei.lastVisible then Y.Visible = Li; Ei.lastVisible = Li; end; Li = math.floor(J * 100); Li = math.clamp(Li, 0, 100); if Li ~= Ei.lastPercent then stealUI.pct.Text = tostring(Li) .. "%"; stealUI.status.Text = (Li > 0 and Li < 100) and "STEALING..." or (Li >= 100 and "STOLEN!" or "STEALING..."); Ei.lastPercent = Li; end; f = J > 0; if f ~= Ei.lastActive then if f then stealUI.stroke.Color = Color3.fromRGB(92, 94, 100); stealUI.stroke.Transparency = 0.08; else stealUI.stroke.Color = Color3.fromRGB(170, 170, 180); stealUI.stroke.Transparency = 0.4; end; end; Ei.lastActive = f; end));
+                                            _G.__RealmTrackConn (c.Heartbeat:Connect(function(Pi) Ei.uiElapsed = Ei.uiElapsed + (Pi or 0); if Ei.uiElapsed < 0.05 then return; end; Pi = Ei.uiElapsed; Ei.uiElapsed = 0; if Ei.lastMode ~= k then Ei.lastMode = k; Fi.Text = "Realm Auto Grab " .. tostring(xi_mode(k)); end; if E["auto steal"] ~= true and(J or 0) <= 0 and Ei.displayProgress <= 0.001 then if Ei.lastVisible ~= false then Y.Visible = false; Ei.lastVisible = false; end; return; end; Ei.radiusCheckElapsed = Ei.radiusCheckElapsed + (Pi or 0); local xi = _G.__RealmAutoGrabRagdollBlocked == true; if xi then Ei.targetInRadius = false; Ei.radiusProgress = 0; end; if Ei.radiusCheckElapsed >= 0.25 then Ei.radiusCheckElapsed = 0; Ei.targetInRadius = false; local _i = f.busy or (_G.__RealmAutoStealEngines ~= nil and (_G.__RealmAutoStealEngines.cz.busy or _G.__RealmAutoStealEngines.mvp.busy)); if not xi and not _i and E["auto steal"] == true and _G.__RealmAutoGrabTargetInRadius then local f = math.clamp(tonumber(P.Radius) or 65, 10, 150); local _i, Li = pcall(_G.__RealmAutoGrabTargetInRadius, f); Ei.targetInRadius = _i and Li == true; end; end; local f = xi and 0 or(math.clamp(J or 0, 0, 1)); if Ei.targetInRadius then if f > 0 then Ei.radiusProgress = f; else xi = math.max(0.1, tonumber(P.Duration) or 1.3); Ei.radiusProgress = Ei.radiusProgress + (Pi or 0) / xi; if Ei.radiusProgress >= 1 then Ei.radiusProgress = 0; end; end; else Ei.radiusProgress = 0; end; local J, xi = math.max(f, Ei.radiusProgress), stealUI.track.AbsoluteSize.X; xi = if(if xi <= 0 then Y.AbsoluteSize.X - (A and 76 or 88) else xi) <= 0 then A and 192 or 222 else if xi <= 0 then Y.AbsoluteSize.X - (A and 76 or 88) else xi; local ki, _i, Li = math.clamp(J * xi, 0, xi), Ei.displayProgress * xi, J > Ei.displayProgress and 18 or 22; _i += (ki - _i) * math.min(Li * Pi, 1); _i = if math.abs(_i - ki) < 0.5 then ki else _i; Ei.displayProgress = xi > 0 and(math.clamp(_i / xi, 0, 1)) or 0; stealUI.fill.Size = UDim2.new(0, _i, 1, 0); stealUI.knob.Position = UDim2.new(0, math.clamp(_i, 0, xi), 0.5, 0); Li = E["auto steal"] == true or J > 0; if Li ~= Ei.lastVisible then Y.Visible = Li; Ei.lastVisible = Li; end; Li = math.floor(J * 100); Li = math.clamp(Li, 0, 100); if Li ~= Ei.lastPercent then stealUI.pct.Text = tostring(Li) .. "%"; stealUI.status.Text = (Li > 0 and Li < 100) and "STEALING..." or (Li >= 100 and "STOLEN!" or "STEALING..."); Ei.lastPercent = Li; end; f = J > 0; if f ~= Ei.lastActive then if f then stealUI.stroke.Color = Color3.fromRGB(92, 94, 100); stealUI.stroke.Transparency = 0.08; else stealUI.stroke.Color = Color3.fromRGB(170, 170, 180); stealUI.stroke.Transparency = 0.4; end; end; Ei.lastActive = f; end));
                                         end;
                                         a = Vi(o.Visuals, "VISUALS");
                                         Ni(a, "anti lag", "Anti Lag");
@@ -7635,7 +8171,59 @@ do
                 function _G.__RealmCycleHubBackground()
                     local n = (_G.__RealmHubBgIndex or 1) % #hi + 1;
                     return _G.__RealmSetHubBackground(n);
-                end; local r, Y, u, Ki = e(p, Color3.fromRGB(45, 45, 45), 1.5), {["GUI 1"] = true}, {["GUI 1"] = 1}, "GUI 1"; _G.__RealmGuiTheme = Ki; local ii; local function Qi(hi) local Ai = u[hi] or 1; pcall(function() if _G.RealmLagger and _G.RealmLagger.SetBackground then _G.RealmLagger.SetBackground(Ai); end; end); pcall(function() if _G.RealmBypass and _G.RealmBypass.SetBackground then _G.RealmBypass.SetBackground(Ai); end; end); end; _G.__RealmAddUnifiedPanelShade (p, 16, 1); (function(u) u = if not Y[u] then "GUI 1" else u; Ki = u; _G.__RealmGuiTheme = u; if _G.__RealmApplyTheme then _G.__RealmApplyTheme (); end; p.BackgroundColor3 = L.bgDark; p.BackgroundTransparency = 0; local Y = p:FindFirstChild("UnifiedBackgroundShade"); if Y then Y.Visible = false; end; r.Transparency = 1; Qi(u); if _G.__RealmApplyAutoStealBarTheme then pcall(_G.__RealmApplyAutoStealBarTheme, u); end; if _G.__RealmRefreshESPTheme then pcall(_G.__RealmRefreshESPTheme, _G.__RealmThemeAccent, Color3.fromRGB(0, 0, 0)); end; if _G.__refreshSpeedBillboards then pcall(_G.__refreshSpeedBillboards); end; if ii then ii(); end; end)(Ki); F = Instance.new("Frame"); F.Name = "HeaderFrame"; F.Size = UDim2.new(1, 0, 0, Q.headerH); F.BackgroundTransparency = 1; F.ZIndex = 10; F.Parent = p; a(F, C); i = Instance.new("Frame"); i.Name = "HeaderStats"; i.Position = UDim2.new(0, 14, 0, 8); i.Size = UDim2.new(0, 78, 0, 40); i.BackgroundColor3 = L.bgDark; i.BackgroundTransparency = 0.35; i.BorderSizePixel = 0; i.ZIndex = 12; i.Parent = F; i.Visible = false; o(i, 8); e(i, Color3.fromRGB(45, 45, 45), 1); if T then T.Parent = i; T.Position = UDim2.new(0, 7, 0, 3); T.Size = UDim2.new(1,- 14, 0, 16); T.BackgroundTransparency = 1; T.TextColor3 = L.text; T.TextSize = 9; T.Font = Enum.Font.GothamBold; T.TextXAlignment = Enum.TextXAlignment.Left; T.TextTransparency = 0; T.Visible = false; T.ZIndex = 13; end; if l then l.Parent = i; l.Position = UDim2.new(0, 7, 0, 20); l.Size = UDim2.new(1,- 14, 0, 16); l.BackgroundTransparency = 1; l.TextColor3 = L.textDim; l.TextSize = 9; l.Font = Enum.Font.GothamBold; l.TextXAlignment = Enum.TextXAlignment.Left; l.TextTransparency = 0; l.Visible = false; l.ZIndex = 13; end; b = Instance.new("Frame"); b.Name = "RealmHubTitleBackground"; b.Size = UDim2.fromOffset(A and 150 or 170, 40); b.Position = UDim2.new(0.5, A and (-75) or (-85), 0, (Q.headerH - 40) / 2); b.BackgroundColor3 = L.bgDark; b.BackgroundTransparency = 1; b.BorderSizePixel = 0; b.ZIndex = 19; b.Parent = p; o(b, 8); i = Instance.new("TextLabel"); i.Name = "HubTitle"; i:SetAttribute("RealmKeepBlackText", true); i.AnchorPoint = Vector2.new(0, 0); i.Position = UDim2.new(0, 0, 0, 0); i.Size = UDim2.new(1, 0, 1, 0); i.BackgroundTransparency = 1; i.BorderSizePixel = 0; i.Text = ""; i.TextColor3 = L.accent; i.TextTransparency = 0; i.TextStrokeTransparency = 1; i.TextSize = A and 13 or 15; i.Font = Enum.Font.GothamBold; i.TextXAlignment = Enum.TextXAlignment.Center; i.TextYAlignment = Enum.TextYAlignment.Center; i.Visible = false; i.ZIndex = 20; i.Parent = b; local hubLogo = Instance.new("ImageLabel"); hubLogo.Name = "HubTitleImage"; hubLogo.AnchorPoint = Vector2.new(0.5, 0.5); hubLogo.Position = UDim2.fromScale(0.5, 0.5); hubLogo.Size = UDim2.fromScale(1, 1); hubLogo.BackgroundTransparency = 1; hubLogo.BorderSizePixel = 0; hubLogo.Image = "rbxassetid://105734621631825"; hubLogo.ScaleType = Enum.ScaleType.Fit; hubLogo.ZIndex = 20; hubLogo.Parent = b; s = Instance.new("TextButton"); s.Size = UDim2.new(0, 28, 0, 28); s.Position = UDim2.new(1,- 38, 0, 8); s.BackgroundColor3 = L.bgDark; s.BorderSizePixel = 0; s.Text = "-"; s.TextColor3 = L.textMuted; s.Font = Enum.Font.GothamBlack; s.TextSize = 22; s.ZIndex = 12; s.Parent = F; o(s, 7); e(s, Color3.fromRGB(45, 45, 45), 1); b = Instance.new("Frame"); b.Name = "LeftPanel"; b.Size = UDim2.new(0, 85, 1,- 78); b.Position = UDim2.new(1,- 85, 0, 68); b.BackgroundColor3 = L.bgDark; b.BackgroundTransparency = 0.5; b.BorderSizePixel = 0; b.ZIndex = 5; b.Parent = p; o(b, 12); b.Visible = false; local K = Instance.new("Frame"); K.Size = UDim2.new(1,- 16, 0, Q.categoryH + 8); K.Position = UDim2.new(0, 8, 1,- (Q.categoryH + 12)); K.BackgroundColor3 = L.bgDark; K.BackgroundTransparency = 1; K.BorderSizePixel = 0; K.ZIndex = 12; K.Parent = p; F = Instance.new("UIListLayout", K); F.SortOrder = Enum.SortOrder.LayoutOrder; F.FillDirection = Enum.FillDirection.Horizontal; F.HorizontalAlignment = Enum.HorizontalAlignment.Center; F.VerticalAlignment = Enum.VerticalAlignment.Center; F.Padding = UDim.new(0, A and 2 or 4); b = Instance.new("UIPadding", K); b.PaddingLeft = UDim.new(0, 4); b.PaddingRight = UDim.new(0, 4); b.PaddingTop = UDim.new(0, 4); b.PaddingBottom = UDim.new(0, 4); local T = Instance.new("Frame"); T.Name = "ContentFrame"; T.Size = UDim2.new(1,- 12, 1,- (Q.headerH + Q.categoryH + 24)); T.Position = UDim2.new(0, 6, 0, Q.headerH + 6); T.BackgroundTransparency = 1; T.ClipsDescendants = true; T.ZIndex = 4; T.Parent = p; local function l(r) r:SetAttribute("RealmKeepBlackText", true); r.TextStrokeTransparency = 1; return r; end; for r, r in ipairs(p:GetDescendants()) do if r:IsA("TextLabel") or(r:IsA("TextButton")) or(r:IsA("TextBox")) then l(r); end; end; s.TextColor3 = L.textMuted; local p = {}; i.TextColor3 = L.accent; i.TextTransparency = 0; local function r(Y) local u = Instance.new("ScrollingFrame"); u.Name = Y .. "Page"; u.Size = UDim2.new(1, 0, 1, 0); u.BackgroundTransparency = 1; u.BorderSizePixel = 0; u.ScrollBarThickness = 2; u.ScrollBarImageColor3 = L.accent; u.ScrollBarImageTransparency = 0.28; u.ElasticBehavior = Enum.ElasticBehavior.Always; u.ScrollingDirection = Enum.ScrollingDirection.Y; u.AutomaticCanvasSize = Enum.AutomaticSize.Y; u.CanvasSize = UDim2.new(0, 0, 0, 0); u.Visible = Y == "Movement"; u.ZIndex = 5; u.Parent = T; local T = Instance.new("UIScale"); T.Name = "PageTransitionScale"; T.Scale = 1; T.Parent = u; p[Y] = T; Y = Instance.new("UIListLayout", u); Y.SortOrder = Enum.SortOrder.LayoutOrder; Y.Padding = UDim.new(0, Q.pageGap); T = Instance.new("UIPadding", u); T.PaddingLeft = UDim.new(0, 4); T.PaddingRight = UDim.new(0, 4); T.PaddingTop = UDim.new(0, A and 4 or 6); T.PaddingBottom = UDim.new(0, A and 4 or 6); return u; end; local T = {Movement = r("Movement"), Combat = r("Combat"), Visual = r("Visual"), Animations = r("Animations"), Keybinds = r("Keybinds")}; local function Y(u, Ki) if E[u] == true == Ki then return; end; local Qi = FeatureToggles[u]; if Qi then pcall(Qi); end; if E[u] ~= Ki then E[u] = Ki; Qi = W[u]; if Qi then pcall(Qi, Ki); end; end; Qi = U[u]; if Qi then pcall(Qi); end; pcall(mi); if _G.__RealmForceSaveConfig then pcall(_G.__RealmForceSaveConfig); end; end; local function u(Ki, Qi) if B then if B:GetAttribute("RealmCfgKeyRow") and j and U[j] then pcall(U[j]); else B.Text = "-"; end; end; B, j = Ki, Qi; Ki.Text = "..."; end; local function Ki(Qi, hi, Ai) local Hi = Instance.new("Frame"); Hi.Size = UDim2.new(1, 0, 0, Q.sectionH + 12); Hi.BackgroundColor3 = L.bgDark; Hi.BackgroundTransparency = 1; Hi.BorderSizePixel = 0; Hi.LayoutOrder = Ai; Hi.Parent = Qi; o(Hi, 8); Qi = Instance.new("Frame"); Qi.Name = "SectionAccent"; Qi.Size = UDim2.new(0, 3, 0, A and 12 or 16); Qi.Position = UDim2.new(0, 6, 0.5, (A and- 6 or- 8) + 6); Qi.BackgroundColor3 = L.accent; Qi.BackgroundTransparency = 1; Qi.BorderSizePixel = 0; Qi.Parent = Hi; o(Qi, 2); Qi = l(Instance.new("TextLabel")); Qi.Size = UDim2.new(0.58,- 16, 1,- 12); Qi.Position = UDim2.new(0, 15, 0, 12); Qi.BackgroundTransparency = 1; Qi.Text = hi; Qi.TextColor3 = Color3.fromRGB(255, 255, 255); Qi.TextSize = A and 8 or 10; Qi.Font = Enum.Font.GothamBold; Qi.TextXAlignment = Enum.TextXAlignment.Left; Qi.Parent = Hi; hi = Instance.new("Frame"); hi.Name = "SectionLine"; hi.Size = UDim2.new(0.42,- 14, 0, 1); hi.Position = UDim2.new(0.58, 4, 0.5, 6); hi.BackgroundColor3 = L.textMuted; hi.BackgroundTransparency = 1; hi.BorderSizePixel = 0; hi.Parent = Hi; end; local function Qi(hi, Ai, Hi) local Ei = l(Instance.new("TextButton")); Ei.Name = "ModeKeybind"; Ei.Size = UDim2.fromOffset(A and 38 or 44, A and 16 or 20); Ei.Position = Hi; Ei.BackgroundColor3 = L.accentDim; Ei.BackgroundTransparency = 0.25; Ei.BorderSizePixel = 0; Ei.TextColor3 = L.text; Ei.TextSize = A and 8 or 9; Ei.Font = Enum.Font.GothamBold; Ei.Text = q[Ai] and(D(q[Ai])) or "-"; Ei.ZIndex = 8; Ei.Parent = hi; o(Ei, 5); e(Ei, Color3.fromRGB(55, 55, 60), 1); Ei.MouseButton1Click:Connect(function() u(Ei, Ai); end); table.insert(w, Ei); local hi = U[Ai]; U[Ai] = function() if hi then pcall(hi); end; local hi = q[Ai]; Ei.Text = hi and(D(hi)) or "-"; Ei.BackgroundColor3 = L.accentDim; Ei.BackgroundTransparency = 0.25; Ei.TextColor3 = L.text; end; return Ei; end; _G.__RealmKeybindRowStyle = function(fr) if not fr then return fr; end; fr.BackgroundColor3 = Color3.fromRGB(14, 14, 16); fr.BackgroundTransparency = 0.25; fr.BorderSizePixel = 0; local cr = fr:FindFirstChildOfClass("UICorner") or Instance.new("UICorner"); cr.CornerRadius = UDim.new(0, 12); cr.Parent = fr; local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(255, 255, 255); st.Thickness = 1; st.Transparency = 0.35; st.Parent = fr; local gr = Instance.new("UIGradient"); gr.Rotation = 90; gr.Color = ColorSequence.new(Color3.fromRGB(170, 170, 175), Color3.fromRGB(70, 70, 75)); gr.Parent = st; return fr; end; local function hi(Ai, Hi, Ei, si, bi, Vi) local Fi = Instance.new("Frame"); Fi.Size = UDim2.new(1, 0, 0, Q.inputH); Fi.BackgroundColor3 = L.row; Fi.BackgroundTransparency = 0.82; Fi.BorderSizePixel = 0; Fi.LayoutOrder = si; Fi.Parent = Ai; o(Fi, 10); _G.__RealmKeybindRowStyle(Fi); Ai = l(Instance.new("TextLabel")); Ai.Size = Vi and(UDim2.new(1, A and- 116 or- 142, 1, 0)) or(UDim2.new(0.65, 0, 1, 0)); Ai.Position = UDim2.new(0, A and 8 or 12, 0, 0); Ai.BackgroundTransparency = 1; Ai.Text = Hi; Ai.TextColor3 = Color3.fromRGB(255, 255, 255); Ai.TextSize = Q.textSize; Ai.Font = Enum.Font.GothamBold; Ai.TextXAlignment = Enum.TextXAlignment.Left; Ai.Parent = Fi;  Hi = Instance.new("Frame"); Hi.Size = UDim2.new(0, A and 44 or 54, 0, A and 18 or 22); Hi.Position = UDim2.new(1, A and- 51 or- 64, 0.5, A and- 9 or- 11); Hi.BackgroundColor3 = L.row; Hi.BackgroundTransparency = 0.15; Hi.BorderSizePixel = 0; Hi.Parent = Fi; o(Hi, 6); e(Hi, Color3.fromRGB(55, 55, 60), 1); local Ai = l(Instance.new("TextBox")); Ai.Size = UDim2.new(1, 0, 1, 0); Ai.BackgroundTransparency = 1; Ai.Text = tostring(Ei); Ai.TextColor3 = L.text; Ai.TextSize = A and 9 or 11; Ai.Font = Enum.Font.GothamBold; Ai.ClearTextOnFocus = false; Ai.Parent = Hi; Ai.FocusLost:Connect(function() local Hi = tonumber(Ai.Text); if Hi then local rv = bi(Hi); if type(rv) == "number" then Hi = rv; end; Ei = Hi; Ai.Text = tostring(Hi); else Ai.Text = tostring(Ei); end; end); end; local function Ai(Hi, Ei, si) local bi = Instance.new("Frame"); bi.Name = "CustomSpeed_" .. Ei.name; bi.Size = UDim2.new(1, 0, 0, 58); bi.BackgroundColor3 = L.row; bi.BackgroundTransparency = 0.82; bi.BorderSizePixel = 0; bi.LayoutOrder = si; bi.Parent = Hi; o(bi, 10); local si = Instance.new("Frame"); si.Size = UDim2.new(0, 3, 0, 36); si.Position = UDim2.new(0, 4, 0.5,- 18); si.BackgroundColor3 = L.accent; si.BorderSizePixel = 0; si.Parent = bi; o(si, 2); Hi = l(Instance.new("TextLabel")); Hi.Size = UDim2.new(0, 126, 0, 20); Hi.Position = UDim2.new(0, 12, 0, 4); Hi.BackgroundColor3 = L.accent; Hi.BackgroundTransparency = 1; Hi.BorderSizePixel = 0; Hi.Text = Ei.name; Hi.TextColor3 = L.text; Hi.TextSize = 11; Hi.Font = Enum.Font.GothamBold; Hi.TextXAlignment = Enum.TextXAlignment.Left; Hi.Parent = bi; local Vi = "SelectCustomMode_" .. Ei.name; Qi(bi, Vi, UDim2.new(0, 12, 0, 29)); local function Qi(Fi, Ni, Pi, ki) local xi = l(Instance.new("TextLabel")); xi.Size = UDim2.fromOffset(54, 14); xi.Position = UDim2.fromOffset(Pi, 5); xi.BackgroundTransparency = 1; xi.Text = Fi; xi.TextColor3 = L.textMuted; xi.TextSize = 8; xi.Font = Enum.Font.GothamBold; xi.TextXAlignment = Enum.TextXAlignment.Left; xi.Parent = bi; local Fi = l(Instance.new("TextBox")); Fi.Size = UDim2.fromOffset(54, 22); Fi.Position = UDim2.fromOffset(Pi, 24); Fi.BackgroundColor3 = L.bgDark; Fi.BorderSizePixel = 0; Fi.Text = tostring(Ni); Fi.TextColor3 = Color3.fromRGB(255, 255, 255); Fi.TextSize = 10; Fi.Font = Enum.Font.GothamBold; Fi.ClearTextOnFocus = false; Fi.Parent = bi; o(Fi, 5); e(Fi, Color3.fromRGB(55, 55, 60), 1); Fi.FocusLost:Connect(function() local Pi = tonumber(Fi.Text); if not Pi then Fi.Text = tostring(Ni); return; end; Pi = math.clamp(math.floor(Pi + 0.5), 1, 200); Ni = Pi; Fi.Text = tostring(Pi); ki(Pi); end); return Fi; end; Qi("NORMAL", Ei.boost, 158, function(Fi) Ei.boost = Fi; N["CustomBoost_" .. Ei.name] = Fi; mi(); pcall(function() if _G.__refreshSpeedBillboards then _G.__refreshSpeedBillboards (); end; end); end); Qi("CARRY", Ei.steal, 224, function(Qi) Ei.steal = Qi; N["CustomSteal_" .. Ei.name] = Qi; mi(); pcall(function() if _G.__refreshSpeedBillboards then _G.__refreshSpeedBillboards (); end; end); end); Hi = l(Instance.new("TextButton")); Hi.Size = UDim2.fromOffset(30, 24); Hi.Position = UDim2.new(1,- 40, 0.5,- 12); Hi.BackgroundColor3 = Color3.fromRGB(72, 34, 34); Hi.BorderSizePixel = 0; Hi.Text = "X"; Hi.TextColor3 = Color3.fromRGB(255, 180, 180); Hi.TextSize = 10; Hi.Font = Enum.Font.GothamBold; Hi.Parent = bi; o(Hi, 5); local function Qi() local Fi = _ == Ei.name; bi.BackgroundTransparency = Fi and 0.65 or 0.82; si.Visible = Fi; end; Hi.MouseButton1Click:Connect(function() for Hi = #I, 1,- 1 do if I[Hi] == Ei then table.remove(I, Hi); break; end; end; N["CustomBoost_" .. Ei.name] = nil; N["CustomSteal_" .. Ei.name] = nil; q[Vi] = nil; FeatureToggles[Vi] = nil; U[Vi] = nil; if _ == Ei.name then Ii("Normal"); end; bi:Destroy(); mi(); end); FeatureToggles[Vi] = function() Ii(Ei.name); end; table.insert(_speedCardRefs, {modeName = Ei.name, updateVisual = Qi}); Qi(); return bi; end; local function Qi(Hi, Ei, si) local bi = Instance.new("Frame"); bi.Name = "CustomSpeedForm"; bi.Size = UDim2.new(1, 0, 0, 112); bi.BackgroundColor3 = L.row; bi.BackgroundTransparency = 0.7; bi.BorderSizePixel = 0; bi.LayoutOrder = Ei; bi.Parent = Hi; o(bi, 10); local function Ei(Vi, Fi, Ni) local Pi = l(Instance.new("TextLabel")); Pi.Size = UDim2.fromOffset(Ni, 14); Pi.Position = UDim2.fromOffset(Fi, 8); Pi.BackgroundTransparency = 1; Pi.Text = Vi; Pi.TextColor3 = L.textMuted; Pi.TextSize = 8; Pi.Font = Enum.Font.GothamBold; Pi.TextXAlignment = Enum.TextXAlignment.Left; Pi.Parent = bi; end; local function Vi(Fi, Ni, Pi) local ki = l(Instance.new("TextBox")); ki.Size = UDim2.fromOffset(Pi, 24); ki.Position = UDim2.fromOffset(Ni, 24); ki.BackgroundColor3 = L.bgDark; ki.BorderSizePixel = 0; ki.Text = Fi; ki.TextColor3 = L.text; ki.TextSize = 10; ki.Font = Enum.Font.GothamBold; ki.ClearTextOnFocus = false; ki.Parent = bi; o(ki, 5); e(ki, Color3.fromRGB(55, 55, 60), 1); return ki; end; Ei("NAME", 12, 150); Ei("NORMAL", 174, 70); Ei("CARRY", 256, 70); local Ei, Fi, Ni, Pi = Vi("Custom " .. tostring(#I + 1), 12, 150), Vi("59", 174, 70), Vi("29", 256, 70), l(Instance.new("TextLabel")); Pi.Size = UDim2.new(1,- 24, 0, 14); Pi.Position = UDim2.new(0, 12, 1,- 20); Pi.BackgroundTransparency = 1; Pi.Text = ""; Pi.TextColor3 = Color3.fromRGB(255, 150, 150); Pi.TextSize = 8; Pi.Font = Enum.Font.GothamBold; Pi.TextXAlignment = Enum.TextXAlignment.Left; Pi.Parent = bi; Hi = l(Instance.new("TextButton")); Hi.Size = UDim2.new(1,- 24, 0, 26); Hi.Position = UDim2.new(0, 12, 0, 62); Hi.BackgroundColor3 = L.accentDim; Hi.BorderSizePixel = 0; Hi.Text = "CREATE CUSTOM SPEED"; Hi.TextColor3 = L.text; Hi.TextSize = 10; Hi.Font = Enum.Font.GothamBold; Hi.Parent = bi; o(Hi, 6); Hi.MouseButton1Click:Connect(function() local Hi, Vi, ki = Ei.Text:match("^%s*(.-)%s*$"), tonumber(Fi.Text), tonumber(Ni.Text); if not Hi or #Hi < 1 then Pi.Text = "Escribe un nombre."; return; end; if Hi:find("[:,=]") then Pi.Text = "El nombre no puede contener : , o =."; return; end; if Hi == "Normal" or Hi == "Lagger" or Hi == "Desync" then Pi.Text = "Ese nombre esta reservado."; return; end; for Ei, Ei in ipairs(I) do if Ei.name == Hi then Pi.Text = "Ese nombre ya existe."; return; end; end; if not Vi or Vi < 1 or Vi > 200 then Pi.Text = "Normal: elige un valor entre 1 y 200."; return; end; if not ki or ki < 1 or ki > 200 then Pi.Text = "Carry: elige un valor entre 1 y 200."; return; end; local Ei = {name = Hi, boost = math.floor(Vi + 0.5), steal = math.floor(ki + 0.5)}; table.insert(I, Ei); N["CustomBoost_" .. Hi] = Ei.boost; N["CustomSteal_" .. Hi] = Ei.steal; mi(); bi:Destroy(); si(Ei); end); return bi; end; local function Hi(Ei, si, bi, Vi, Fi, Ni, Pi, ki) local xi = Instance.new("Frame"); xi:SetAttribute("RealmButtonThemeControl", true); xi.Size = UDim2.new(1, 0, 0, Ni and Q.toggleBindH or Q.toggleH); xi.BackgroundColor3 = L.row; xi.BackgroundTransparency = 0.82; xi.BorderSizePixel = 0; xi.LayoutOrder = Fi; xi.Parent = Ei; o(xi, 10); _G.__RealmKeybindRowStyle(xi); local Ei = Instance.new("UIScale", xi); Ei.Scale = 1; local Fi = l(Instance.new("TextLabel")); Fi.Size = UDim2.new(1, A and- 62 or- 72, 0, Ni and(A and 16 or 20) or Q.toggleH); Fi.Position = UDim2.new(0, A and 8 or 12, 0, Ni and(A and 2 or 3) or 0); Fi.BackgroundTransparency = 1; Fi.Text = si; Fi.TextColor3 = Color3.fromRGB(255, 255, 255); Fi.TextSize = Q.textSize; Fi.Font = Enum.Font.GothamBold; Fi.TextXAlignment = Enum.TextXAlignment.Left; Fi.Parent = xi; local _i = l(Instance.new("TextButton")); _i.Name = "ActiveMarker"; _i.Size = UDim2.fromOffset(A and 40 or 46, 24); _i.Position = UDim2.new(1, A and- 46 or- 52, 0.5,- 12); _i.BackgroundTransparency = 1; _i.BorderSizePixel = 0; _i.Text = ""; _i.AutoButtonColor = false; _i.ZIndex = 9; _i.Parent = xi; local tgTrack = Instance.new("Frame"); tgTrack.Name = "Track"; tgTrack.AnchorPoint = Vector2.new(0.5, 0.5); tgTrack.Position = UDim2.fromScale(0.5, 0.5); tgTrack.Size = UDim2.fromOffset(30, 15); tgTrack.BackgroundColor3 = Color3.fromRGB(18, 18, 22); tgTrack.BackgroundTransparency = 0.12; tgTrack.BorderSizePixel = 0; tgTrack.ZIndex = 9; tgTrack.Parent = _i; o(tgTrack, 8); local tgTrackStroke = e(tgTrack, Color3.fromRGB(72, 72, 72), 1); tgTrackStroke.Transparency = 0.4; local tgFill = Instance.new("Frame"); tgFill.Name = "Fill"; tgFill.Size = UDim2.fromScale(1, 1); tgFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255); tgFill.BackgroundTransparency = 1; tgFill.BorderSizePixel = 0; tgFill.ZIndex = 9; tgFill.Parent = tgTrack; o(tgFill, 8); local tgGrad = Instance.new("UIGradient"); tgGrad.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(165, 165, 165)); tgGrad.Rotation = 18; tgGrad.Parent = tgFill; local Li = Instance.new("Frame"); Li.Name = "ToggleKnob"; local zi = 11; Li.Size = UDim2.fromOffset(zi, zi); Li.AnchorPoint = Vector2.new(0, 0.5); Li.Position = UDim2.new(0, 2, 0.5, 0); Li.BackgroundColor3 = Color3.fromRGB(255, 255, 255); Li.BorderSizePixel = 0; Li.ZIndex = 10; Li.Parent = tgTrack; o(Li, 999); local tgKnobStroke = e(Li, Color3.fromRGB(125, 125, 125), 1); tgKnobStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; tgKnobStroke.Transparency = 0.15; local tgShine = Instance.new("Frame"); tgShine.Name = "Shine"; tgShine.Size = UDim2.new(1,- 4, 0, 3); tgShine.Position = UDim2.fromOffset(2, 1.5); tgShine.BackgroundColor3 = Color3.fromRGB(255, 255, 255); tgShine.BackgroundTransparency = 0.55; tgShine.BorderSizePixel = 0; tgShine.ZIndex = 11; tgShine.Parent = Li; o(tgShine, 3); local Si = ki or bi; if Ni and Si then local Ni = l(Instance.new("TextButton")); Ni.Size = UDim2.new(0, A and 36 or 42, 0, A and 14 or 17); Ni.Position = UDim2.new(0, A and 8 or 12, 1, A and- 17 or- 21); Ni.BackgroundColor3 = L.accentDim; Ni.BackgroundTransparency = 0.35; Ni.BorderSizePixel = 0; si = q[Si]; Ni.Text = si and(D(si)) or "-"; Ni.TextColor3 = L.text; Ni.TextSize = A and 8 or 9; Ni.Font = Enum.Font.GothamBold; Ni.Parent = xi; o(Ni, 5); Ni.MouseButton1Click:Connect(function() u(Ni, Si); end); table.insert(w, Ni); end; local si, Ni = Vi == true, false; local function Vi(ki) si = ki == true; Fi.TextColor3 = Color3.fromRGB(255, 255, 255); local tgPos = si and UDim2.new(1,- 13, 0.5, 0) or UDim2.new(0, 2, 0.5, 0); local tgKnobCol = si and Color3.fromRGB(20, 20, 24) or Color3.fromRGB(255, 255, 255); local tgEdge = si and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(72, 72, 72); local tgKnobEdge = si and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(125, 125, 125); if Ni then Z(Li, {Position = tgPos, BackgroundColor3 = tgKnobCol}, 0.18); Z(tgTrack, {BackgroundTransparency = si and 0 or 0.12}, 0.18); Z(tgFill, {BackgroundTransparency = si and 0 or 1}, 0.18); Z(tgKnobStroke, {Color = tgKnobEdge}, 0.18); Z(tgTrackStroke, {Color = tgEdge, Transparency = si and 0 or 0.4}, 0.18); else Li.Position = tgPos; Li.BackgroundColor3 = tgKnobCol; tgTrack.BackgroundTransparency = si and 0 or 0.12; tgFill.BackgroundTransparency = si and 0 or 1; tgKnobStroke.Color = tgKnobEdge; tgTrackStroke.Color = tgEdge; tgTrackStroke.Transparency = si and 0 or 0.4; Ni = true; end; end; Vi(si); _i.MouseButton1Click:Connect(function() Ei.Scale = 0.985; Z(Ei, {Scale = 1}, 0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out); local Ei = not si; Pi(Ei); Vi(bi and E[bi] == true or Ei); end); if bi then local Ei = U[bi]; U[bi] = function() if Ei then pcall(Ei); end; Vi(E[bi] == true); end; end; return Vi, xi; end; local function Ei(si, bi, Vi) local Fi = l(Instance.new("TextButton")); Fi.Size = UDim2.new(0, A and 46 or 56, 0, A and 16 or 20); Fi.Position = UDim2.new(1, A and- 94 or- 110, 0.5, A and- 8 or- 10); Fi.BackgroundColor3 = L.accentDim; Fi.BackgroundTransparency = 0.25; Fi.BorderSizePixel = 0; Fi.Text = bi; Fi.TextColor3 = Color3.fromRGB(255, 255, 255); Fi.TextSize = A and 8 or 9; Fi.Font = Enum.Font.GothamBold; Fi.ZIndex = 8; Fi.Parent = si; o(Fi, 5); e(Fi, Color3.fromRGB(45, 45, 45), 1); local si = Instance.new("UIScale", Fi); si.Scale = 1; Fi.MouseButton1Click:Connect(function() si.Scale = 0.92; Z(si, {Scale = 1}, 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out); local si = Vi(); if si then Fi.Text = tostring(si); end; end); return Fi; end; local function si(bi, Vi, Fi, Ni, Pi, ki) Fi = Instance.new("Frame"); Fi:SetAttribute("RealmButtonThemeControl", true); Fi.Size = UDim2.new(1, 0, 0, Q.actionH); Fi.BackgroundColor3 = L.row; Fi.BackgroundTransparency = 0.82; Fi.BorderSizePixel = 0; Fi.LayoutOrder = Ni; Fi.Parent = bi; o(Fi, 10); _G.__RealmKeybindRowStyle(Fi); local Ni = Instance.new("UIScale", Fi); Ni.Scale = 1; bi = l(Instance.new(ki == false and "TextLabel" or "TextButton")); bi.Size = UDim2.new(1,- 24, 1, 0); bi.Position = UDim2.new(0, A and 8 or 12, 0, 0); bi.BackgroundTransparency = 1; bi.Text = Vi; bi.TextColor3 = Color3.fromRGB(255, 255, 255); bi.TextSize = Q.textSize; bi.Font = Enum.Font.GothamBold; bi.TextXAlignment = Enum.TextXAlignment.Left; bi.Parent = Fi; if ki ~= false then bi.Name = "ActionButton"; bi.AutoButtonColor = false; bi.MouseButton1Click:Connect(function() Ni.Scale = 0.985; Z(Ni, {Scale = 1}, 0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out); Pi(); end); end; return Fi; end; local bi = T.Movement; Ki(bi, "SPEED CONFIGURATION", 0); hi(bi, "Normal Speed", N.NormalBoost, 1, function(Vi) N.NormalBoost = math.max(1, math.floor(Vi)); z = N.NormalBoost; mi(); end, "SelectNormalMode"); hi(bi, "Carry Speed", N.NormalSteal, 2, function(z) N.NormalSteal = math.max(1, math.floor(z)); S = N.NormalSteal; mi(); end, "Carry Speed"); Ki(bi, "LAGGER SPEED", 3); hi(bi, "Lagger Normal", N.LaggerBoost, 4, function(z) N.LaggerBoost = math.max(1, math.floor(z)); g = N.LaggerBoost; mi(); end, "SelectLaggerMode"); hi(bi, "Lagger Carry", N.LaggerSteal, 5, function(z) N.LaggerSteal = math.max(1, math.floor(z)); mi(); end); Ki(bi, "CONTROLS", 60); _G.__autoplayMode = _G.__autoplayMode or "Semi"; Hi(bi, "Auto Carry Speed", "Auto Carry Speed", E["Auto Carry Speed"], 62, false, function(b) Y("Auto Carry Speed", b); end); Ki(T.Combat, "MOVEMENT SETTINGS", 3); F, i = Hi(T.Combat, "Infinite Jump", "Inf Jump", E["Inf Jump"], 3.1, false, function(b) Y("Inf Jump", b); end); _G.__RealmInfJumpMode = _G.__RealmInfJumpMode or "hold"; Hi(T.Combat, "Unwalk", "Unwalk", E.Unwalk, 3.2, false, function(b) Y("Unwalk", b); end); Ki(bi, "TP DOWN", 73); Hi(bi, "Auto TP Down", "Auto TP Down", E["Auto TP Down"], 75, false, function(b) Y("Auto TP Down", b); end); hi(bi, "Height (studs)", N.AutoTPDownHeight, 76, function(b) N.AutoTPDownHeight = math.clamp(math.floor(b + 0.5), 1, 1000); mi(); end); i = T.Combat; Ki(i, "BAT CONTROLS", 0); Hi(i, "Bat Aimbot", "Aimbot", E.Aimbot, 1, false, function(b) Y("Aimbot", b); end); Hi(i, "Mirror TP Down", "Mirror TP Down", E["Mirror TP Down"], 1.5, false, function(b) Y("Mirror TP Down", b); end); Hi(i, "Lagger Aimbot", "Lagger Aimbot", E["Lagger Aimbot"], 2, false, function(b) Y("Lagger Aimbot", b); end); Hi(i, "Ragdoll Counter", "Ragdoll Counter", E["Ragdoll Counter"], 5.5, false, function(b) Y("Ragdoll Counter", b); end); Ki(i, "RAGDOLL", 5); Hi(i, "Anti Ragdoll", "Anti Ragdoll", E["Anti Ragdoll"], 6, false, function(b) Y("Anti Ragdoll", b); end); Hi(i, "Ragdoll Timer", "Ragdoll Timer", E["Ragdoll Timer"], 6.5, false, function(b) Y("Ragdoll Timer", b); end); Hi(i, "Enemy Ragdoll Timer", "Enemy Ragdoll Timer", E["Enemy Ragdoll Timer"], 6.7, false, function(b) Y("Enemy Ragdoll Timer", b); end); Hi(i, "Medusa Counter", "Medusa Counter", E["Medusa Counter"], 7, false, function(b) Y("Medusa Counter", b); end); Hi(i, "Anti Die", "Anti Die", E["Anti Die"], 8, false, function(b) Y("Anti Die", b); end); Ki(i, "TP BAT", 9); local b, b = Hi(i, "TP Bat", "TP Bat", E["TP Bat"], 10, false, function(F) Y("TP Bat", F); end); Ki(i, "AUTO STEAL", 15); I, n = Hi(i, "Auto Steal", "auto steal", E["auto steal"], 16, false, function(b) Y("auto steal", b); end); k = "v1"; hi(i, "Steal Radius", P.Radius, 17, function(b) P.Radius = math.clamp(math.floor(b), 10, 150); mi(); end); local function stepRow(par, label, init, order, step, minV, maxV, decimals, onChange)
+                end; local r, Y, u, Ki = e(p, Color3.fromRGB(45, 45, 45), 1.5), {["GUI 1"] = true}, {["GUI 1"] = 1}, "GUI 1"; _G.__RealmGuiTheme = Ki; local ii; local function Qi(hi) local Ai = u[hi] or 1; pcall(function() if _G.RealmLagger and _G.RealmLagger.SetBackground then _G.RealmLagger.SetBackground(Ai); end; end); pcall(function() if _G.RealmBypass and _G.RealmBypass.SetBackground then _G.RealmBypass.SetBackground(Ai); end; end); end; _G.__RealmAddUnifiedPanelShade (p, 16, 1); (function(u) u = if not Y[u] then "GUI 1" else u; Ki = u; _G.__RealmGuiTheme = u; if _G.__RealmApplyTheme then _G.__RealmApplyTheme (); end; p.BackgroundColor3 = L.bgDark; p.BackgroundTransparency = 0; local Y = p:FindFirstChild("UnifiedBackgroundShade"); if Y then Y.Visible = false; end; r.Transparency = 1; Qi(u); if _G.__RealmApplyAutoStealBarTheme then pcall(_G.__RealmApplyAutoStealBarTheme, u); end; if _G.__RealmRefreshESPTheme then pcall(_G.__RealmRefreshESPTheme, _G.__RealmThemeAccent, Color3.fromRGB(0, 0, 0)); end; if _G.__refreshSpeedBillboards then pcall(_G.__refreshSpeedBillboards); end; if ii then ii(); end; end)(Ki); F = Instance.new("Frame"); F.Name = "HeaderFrame"; F.Size = UDim2.new(1, 0, 0, Q.headerH); F.BackgroundTransparency = 1; F.ZIndex = 10; F.Parent = p; a(F, C); i = Instance.new("Frame"); i.Name = "HeaderStats"; i.Position = UDim2.new(0, 14, 0, 8); i.Size = UDim2.new(0, 78, 0, 40); i.BackgroundColor3 = L.bgDark; i.BackgroundTransparency = 0.35; i.BorderSizePixel = 0; i.ZIndex = 12; i.Parent = F; i.Visible = false; o(i, 8); e(i, Color3.fromRGB(45, 45, 45), 1); if T then T.Parent = i; T.Position = UDim2.new(0, 7, 0, 3); T.Size = UDim2.new(1,- 14, 0, 16); T.BackgroundTransparency = 1; T.TextColor3 = L.text; T.TextSize = 9; T.Font = Enum.Font.GothamBold; T.TextXAlignment = Enum.TextXAlignment.Left; T.TextTransparency = 0; T.Visible = false; T.ZIndex = 13; end; if l then l.Parent = i; l.Position = UDim2.new(0, 7, 0, 20); l.Size = UDim2.new(1,- 14, 0, 16); l.BackgroundTransparency = 1; l.TextColor3 = L.textDim; l.TextSize = 9; l.Font = Enum.Font.GothamBold; l.TextXAlignment = Enum.TextXAlignment.Left; l.TextTransparency = 0; l.Visible = false; l.ZIndex = 13; end; b = Instance.new("Frame"); b.Name = "RealmHubTitleBackground"; b.Size = UDim2.fromOffset(A and 150 or 170, 40); b.Position = UDim2.new(0.5, A and (-75) or (-85), 0, (Q.headerH - 40) / 2); b.BackgroundColor3 = L.bgDark; b.BackgroundTransparency = 1; b.BorderSizePixel = 0; b.ZIndex = 19; b.Parent = p; o(b, 8); i = Instance.new("TextLabel"); i.Name = "HubTitle"; i:SetAttribute("RealmKeepBlackText", true); i.AnchorPoint = Vector2.new(0, 0); i.Position = UDim2.new(0, 0, 0, 0); i.Size = UDim2.new(1, 0, 1, 0); i.BackgroundTransparency = 1; i.BorderSizePixel = 0; i.Text = ""; i.TextColor3 = L.accent; i.TextTransparency = 0; i.TextStrokeTransparency = 1; i.TextSize = A and 13 or 15; i.Font = Enum.Font.GothamBold; i.TextXAlignment = Enum.TextXAlignment.Center; i.TextYAlignment = Enum.TextYAlignment.Center; i.Visible = false; i.ZIndex = 20; i.Parent = b; local hubLogo = Instance.new("ImageLabel"); hubLogo.Name = "HubTitleImage"; hubLogo.AnchorPoint = Vector2.new(0.5, 0.5); hubLogo.Position = UDim2.fromScale(0.5, 0.5); hubLogo.Size = UDim2.fromScale(1, 1); hubLogo.BackgroundTransparency = 1; hubLogo.BorderSizePixel = 0; hubLogo.Image = "rbxassetid://105734621631825"; hubLogo.ScaleType = Enum.ScaleType.Fit; hubLogo.ZIndex = 20; hubLogo.Parent = b; s = Instance.new("TextButton"); s.Size = UDim2.new(0, 28, 0, 28); s.Position = UDim2.new(1,- 38, 0, 8); s.BackgroundColor3 = L.bgDark; s.BorderSizePixel = 0; s.Text = "-"; s.TextColor3 = L.textMuted; s.Font = Enum.Font.GothamBlack; s.TextSize = 22; s.ZIndex = 12; s.Parent = F; o(s, 7); e(s, Color3.fromRGB(45, 45, 45), 1); b = Instance.new("Frame"); b.Name = "LeftPanel"; b.Size = UDim2.new(0, 85, 1,- 78); b.Position = UDim2.new(1,- 85, 0, 68); b.BackgroundColor3 = L.bgDark; b.BackgroundTransparency = 0.5; b.BorderSizePixel = 0; b.ZIndex = 5; b.Parent = p; o(b, 12); b.Visible = false; local K = Instance.new("Frame"); K.Size = UDim2.new(1,- 16, 0, Q.categoryH + 8); K.Position = UDim2.new(0, 8, 1,- (Q.categoryH + 12)); K.BackgroundColor3 = L.bgDark; K.BackgroundTransparency = 1; K.BorderSizePixel = 0; K.ZIndex = 12; K.Parent = p; F = Instance.new("UIListLayout", K); F.SortOrder = Enum.SortOrder.LayoutOrder; F.FillDirection = Enum.FillDirection.Horizontal; F.HorizontalAlignment = Enum.HorizontalAlignment.Center; F.VerticalAlignment = Enum.VerticalAlignment.Center; F.Padding = UDim.new(0, A and 2 or 4); b = Instance.new("UIPadding", K); b.PaddingLeft = UDim.new(0, 4); b.PaddingRight = UDim.new(0, 4); b.PaddingTop = UDim.new(0, 4); b.PaddingBottom = UDim.new(0, 4); local T = Instance.new("Frame"); T.Name = "ContentFrame"; T.Size = UDim2.new(1,- 12, 1,- (Q.headerH + Q.categoryH + 24)); T.Position = UDim2.new(0, 6, 0, Q.headerH + 6); T.BackgroundTransparency = 1; T.ClipsDescendants = true; T.ZIndex = 4; T.Parent = p; local function l(r) r:SetAttribute("RealmKeepBlackText", true); r.TextStrokeTransparency = 1; return r; end; for r, r in ipairs(p:GetDescendants()) do if r:IsA("TextLabel") or(r:IsA("TextButton")) or(r:IsA("TextBox")) then l(r); end; end; s.TextColor3 = L.textMuted; local p = {}; i.TextColor3 = L.accent; i.TextTransparency = 0; local function r(Y) local u = Instance.new("ScrollingFrame"); u.Name = Y .. "Page"; u.Size = UDim2.new(1, 0, 1, 0); u.BackgroundTransparency = 1; u.BorderSizePixel = 0; u.ScrollBarThickness = 2; u.ScrollBarImageColor3 = L.accent; u.ScrollBarImageTransparency = 0.28; u.ElasticBehavior = Enum.ElasticBehavior.Always; u.ScrollingDirection = Enum.ScrollingDirection.Y; u.AutomaticCanvasSize = Enum.AutomaticSize.Y; u.CanvasSize = UDim2.new(0, 0, 0, 0); u.Visible = Y == "Movement"; u.ZIndex = 5; u.Parent = T; local T = Instance.new("UIScale"); T.Name = "PageTransitionScale"; T.Scale = 1; T.Parent = u; p[Y] = T; Y = Instance.new("UIListLayout", u); Y.SortOrder = Enum.SortOrder.LayoutOrder; Y.Padding = UDim.new(0, Q.pageGap); T = Instance.new("UIPadding", u); T.PaddingLeft = UDim.new(0, 4); T.PaddingRight = UDim.new(0, 4); T.PaddingTop = UDim.new(0, A and 4 or 6); T.PaddingBottom = UDim.new(0, A and 4 or 6); return u; end; local T = {Movement = r("Movement"), Combat = r("Combat"), Visual = r("Visual"), Animations = r("Animations"), Keybinds = r("Keybinds")}; local function Y(u, Ki) if E[u] == true == Ki then return; end; local Qi = FeatureToggles[u]; if Qi then pcall(Qi); end; if E[u] ~= Ki then E[u] = Ki; Qi = W[u]; if Qi then pcall(Qi, Ki); end; end; Qi = U[u]; if Qi then pcall(Qi); end; pcall(mi); if _G.__RealmForceSaveConfig then pcall(_G.__RealmForceSaveConfig); end; end; local function u(Ki, Qi) if B then if B:GetAttribute("RealmCfgKeyRow") and j and U[j] then pcall(U[j]); else B.Text = "-"; end; end; B, j = Ki, Qi; Ki.Text = "..."; end; local function Ki(Qi, hi, Ai) local Hi = Instance.new("Frame"); Hi.Size = UDim2.new(1, 0, 0, Q.sectionH + 12); Hi.BackgroundColor3 = L.bgDark; Hi.BackgroundTransparency = 1; Hi.BorderSizePixel = 0; Hi.LayoutOrder = Ai; Hi.Parent = Qi; o(Hi, 8); Qi = Instance.new("Frame"); Qi.Name = "SectionAccent"; Qi.Size = UDim2.new(0, 3, 0, A and 12 or 16); Qi.Position = UDim2.new(0, 6, 0.5, (A and- 6 or- 8) + 6); Qi.BackgroundColor3 = L.accent; Qi.BackgroundTransparency = 1; Qi.BorderSizePixel = 0; Qi.Parent = Hi; o(Qi, 2); Qi = l(Instance.new("TextLabel")); Qi.Size = UDim2.new(0.58,- 16, 1,- 12); Qi.Position = UDim2.new(0, 15, 0, 12); Qi.BackgroundTransparency = 1; Qi.Text = hi; Qi.TextColor3 = Color3.fromRGB(255, 255, 255); Qi.TextSize = A and 8 or 10; Qi.Font = Enum.Font.GothamBold; Qi.TextXAlignment = Enum.TextXAlignment.Left; Qi.Parent = Hi; hi = Instance.new("Frame"); hi.Name = "SectionLine"; hi.Size = UDim2.new(0.42,- 14, 0, 1); hi.Position = UDim2.new(0.58, 4, 0.5, 6); hi.BackgroundColor3 = L.textMuted; hi.BackgroundTransparency = 1; hi.BorderSizePixel = 0; hi.Parent = Hi; end; local function Qi(hi, Ai, Hi) local Ei = l(Instance.new("TextButton")); Ei.Name = "ModeKeybind"; Ei.Size = UDim2.fromOffset(A and 38 or 44, A and 16 or 20); Ei.Position = Hi; Ei.BackgroundColor3 = L.accentDim; Ei.BackgroundTransparency = 0.25; Ei.BorderSizePixel = 0; Ei.TextColor3 = L.text; Ei.TextSize = A and 8 or 9; Ei.Font = Enum.Font.GothamBold; Ei.Text = q[Ai] and(D(q[Ai])) or "-"; Ei.ZIndex = 8; Ei.Parent = hi; o(Ei, 5); e(Ei, Color3.fromRGB(55, 55, 60), 1); Ei.MouseButton1Click:Connect(function() u(Ei, Ai); end); table.insert(w, Ei); local hi = U[Ai]; U[Ai] = function() if hi then pcall(hi); end; local hi = q[Ai]; Ei.Text = hi and(D(hi)) or "-"; Ei.BackgroundColor3 = L.accentDim; Ei.BackgroundTransparency = 0.25; Ei.TextColor3 = L.text; end; return Ei; end; _G.__RealmKeybindRowStyle = function(fr) if not fr then return fr; end; fr.BackgroundColor3 = Color3.fromRGB(14, 14, 16); fr.BackgroundTransparency = 0.25; fr.BorderSizePixel = 0; local cr = fr:FindFirstChildOfClass("UICorner") or Instance.new("UICorner"); cr.CornerRadius = UDim.new(0, 12); cr.Parent = fr; local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(255, 255, 255); st.Thickness = 1; st.Transparency = 0.35; st.Parent = fr; local gr = Instance.new("UIGradient"); gr.Rotation = 90; gr.Color = ColorSequence.new(Color3.fromRGB(170, 170, 175), Color3.fromRGB(70, 70, 75)); gr.Parent = st; return fr; end; local function hi(Ai, Hi, Ei, si, bi, Vi) local Fi = Instance.new("Frame"); Fi.Size = UDim2.new(1, 0, 0, Q.inputH); Fi.BackgroundColor3 = L.row; Fi.BackgroundTransparency = 0.82; Fi.BorderSizePixel = 0; Fi.LayoutOrder = si; Fi.Parent = Ai; o(Fi, 10); _G.__RealmKeybindRowStyle(Fi); Ai = l(Instance.new("TextLabel")); Ai.Size = Vi and(UDim2.new(1, A and- 116 or- 142, 1, 0)) or(UDim2.new(0.65, 0, 1, 0)); Ai.Position = UDim2.new(0, A and 8 or 12, 0, 0); Ai.BackgroundTransparency = 1; Ai.Text = Hi; Ai.TextColor3 = Color3.fromRGB(255, 255, 255); Ai.TextSize = Q.textSize; Ai.Font = Enum.Font.GothamBold; Ai.TextXAlignment = Enum.TextXAlignment.Left; Ai.Parent = Fi;  Hi = Instance.new("Frame"); Hi.Size = UDim2.new(0, A and 44 or 54, 0, A and 18 or 22); Hi.Position = UDim2.new(1, A and- 51 or- 64, 0.5, A and- 9 or- 11); Hi.BackgroundColor3 = L.row; Hi.BackgroundTransparency = 0.15; Hi.BorderSizePixel = 0; Hi.Parent = Fi; o(Hi, 6); e(Hi, Color3.fromRGB(55, 55, 60), 1); local Ai = l(Instance.new("TextBox")); Ai.Size = UDim2.new(1, 0, 1, 0); Ai.BackgroundTransparency = 1; Ai.Text = tostring(Ei); Ai.TextColor3 = L.text; Ai.TextSize = A and 9 or 11; Ai.Font = Enum.Font.GothamBold; Ai.ClearTextOnFocus = false; Ai.Parent = Hi; Ai.FocusLost:Connect(function() local Hi = tonumber(Ai.Text); if Hi then local rv = bi(Hi); if type(rv) == "number" then Hi = rv; end; Ei = Hi; Ai.Text = tostring(Hi); else Ai.Text = tostring(Ei); end; end); end; local function Ai(Hi, Ei, si) local bi = Instance.new("Frame"); bi.Name = "CustomSpeed_" .. Ei.name; bi.Size = UDim2.new(1, 0, 0, 58); bi.BackgroundColor3 = L.row; bi.BackgroundTransparency = 0.82; bi.BorderSizePixel = 0; bi.LayoutOrder = si; bi.Parent = Hi; o(bi, 10); local si = Instance.new("Frame"); si.Size = UDim2.new(0, 3, 0, 36); si.Position = UDim2.new(0, 4, 0.5,- 18); si.BackgroundColor3 = L.accent; si.BorderSizePixel = 0; si.Parent = bi; o(si, 2); Hi = l(Instance.new("TextLabel")); Hi.Size = UDim2.new(0, 126, 0, 20); Hi.Position = UDim2.new(0, 12, 0, 4); Hi.BackgroundColor3 = L.accent; Hi.BackgroundTransparency = 1; Hi.BorderSizePixel = 0; Hi.Text = Ei.name; Hi.TextColor3 = L.text; Hi.TextSize = 11; Hi.Font = Enum.Font.GothamBold; Hi.TextXAlignment = Enum.TextXAlignment.Left; Hi.Parent = bi; local Vi = "SelectCustomMode_" .. Ei.name; Qi(bi, Vi, UDim2.new(0, 12, 0, 29)); local function Qi(Fi, Ni, Pi, ki) local xi = l(Instance.new("TextLabel")); xi.Size = UDim2.fromOffset(54, 14); xi.Position = UDim2.fromOffset(Pi, 5); xi.BackgroundTransparency = 1; xi.Text = Fi; xi.TextColor3 = L.textMuted; xi.TextSize = 8; xi.Font = Enum.Font.GothamBold; xi.TextXAlignment = Enum.TextXAlignment.Left; xi.Parent = bi; local Fi = l(Instance.new("TextBox")); Fi.Size = UDim2.fromOffset(54, 22); Fi.Position = UDim2.fromOffset(Pi, 24); Fi.BackgroundColor3 = L.bgDark; Fi.BorderSizePixel = 0; Fi.Text = tostring(Ni); Fi.TextColor3 = Color3.fromRGB(255, 255, 255); Fi.TextSize = 10; Fi.Font = Enum.Font.GothamBold; Fi.ClearTextOnFocus = false; Fi.Parent = bi; o(Fi, 5); e(Fi, Color3.fromRGB(55, 55, 60), 1); Fi.FocusLost:Connect(function() local Pi = tonumber(Fi.Text); if not Pi then Fi.Text = tostring(Ni); return; end; Pi = math.clamp(math.floor(Pi + 0.5), 1, 200); Ni = Pi; Fi.Text = tostring(Pi); ki(Pi); end); return Fi; end; Qi("NORMAL", Ei.boost, 158, function(Fi) Ei.boost = Fi; N["CustomBoost_" .. Ei.name] = Fi; mi(); pcall(function() if _G.__refreshSpeedBillboards then _G.__refreshSpeedBillboards (); end; end); end); Qi("CARRY", Ei.steal, 224, function(Qi) Ei.steal = Qi; N["CustomSteal_" .. Ei.name] = Qi; mi(); pcall(function() if _G.__refreshSpeedBillboards then _G.__refreshSpeedBillboards (); end; end); end); Hi = l(Instance.new("TextButton")); Hi.Size = UDim2.fromOffset(30, 24); Hi.Position = UDim2.new(1,- 40, 0.5,- 12); Hi.BackgroundColor3 = Color3.fromRGB(72, 34, 34); Hi.BorderSizePixel = 0; Hi.Text = "X"; Hi.TextColor3 = Color3.fromRGB(255, 180, 180); Hi.TextSize = 10; Hi.Font = Enum.Font.GothamBold; Hi.Parent = bi; o(Hi, 5); local function Qi() local Fi = _ == Ei.name; bi.BackgroundTransparency = Fi and 0.65 or 0.82; si.Visible = Fi; end; Hi.MouseButton1Click:Connect(function() for Hi = #I, 1,- 1 do if I[Hi] == Ei then table.remove(I, Hi); break; end; end; N["CustomBoost_" .. Ei.name] = nil; N["CustomSteal_" .. Ei.name] = nil; q[Vi] = nil; FeatureToggles[Vi] = nil; U[Vi] = nil; if _ == Ei.name then Ii("Normal"); end; bi:Destroy(); mi(); end); FeatureToggles[Vi] = function() Ii(Ei.name); end; table.insert(_speedCardRefs, {modeName = Ei.name, updateVisual = Qi}); Qi(); return bi; end; local function Qi(Hi, Ei, si) local bi = Instance.new("Frame"); bi.Name = "CustomSpeedForm"; bi.Size = UDim2.new(1, 0, 0, 112); bi.BackgroundColor3 = L.row; bi.BackgroundTransparency = 0.7; bi.BorderSizePixel = 0; bi.LayoutOrder = Ei; bi.Parent = Hi; o(bi, 10); local function Ei(Vi, Fi, Ni) local Pi = l(Instance.new("TextLabel")); Pi.Size = UDim2.fromOffset(Ni, 14); Pi.Position = UDim2.fromOffset(Fi, 8); Pi.BackgroundTransparency = 1; Pi.Text = Vi; Pi.TextColor3 = L.textMuted; Pi.TextSize = 8; Pi.Font = Enum.Font.GothamBold; Pi.TextXAlignment = Enum.TextXAlignment.Left; Pi.Parent = bi; end; local function Vi(Fi, Ni, Pi) local ki = l(Instance.new("TextBox")); ki.Size = UDim2.fromOffset(Pi, 24); ki.Position = UDim2.fromOffset(Ni, 24); ki.BackgroundColor3 = L.bgDark; ki.BorderSizePixel = 0; ki.Text = Fi; ki.TextColor3 = L.text; ki.TextSize = 10; ki.Font = Enum.Font.GothamBold; ki.ClearTextOnFocus = false; ki.Parent = bi; o(ki, 5); e(ki, Color3.fromRGB(55, 55, 60), 1); return ki; end; Ei("NAME", 12, 150); Ei("NORMAL", 174, 70); Ei("CARRY", 256, 70); local Ei, Fi, Ni, Pi = Vi("Custom " .. tostring(#I + 1), 12, 150), Vi("59", 174, 70), Vi("29", 256, 70), l(Instance.new("TextLabel")); Pi.Size = UDim2.new(1,- 24, 0, 14); Pi.Position = UDim2.new(0, 12, 1,- 20); Pi.BackgroundTransparency = 1; Pi.Text = ""; Pi.TextColor3 = Color3.fromRGB(255, 150, 150); Pi.TextSize = 8; Pi.Font = Enum.Font.GothamBold; Pi.TextXAlignment = Enum.TextXAlignment.Left; Pi.Parent = bi; Hi = l(Instance.new("TextButton")); Hi.Size = UDim2.new(1,- 24, 0, 26); Hi.Position = UDim2.new(0, 12, 0, 62); Hi.BackgroundColor3 = L.accentDim; Hi.BorderSizePixel = 0; Hi.Text = "CREATE CUSTOM SPEED"; Hi.TextColor3 = L.text; Hi.TextSize = 10; Hi.Font = Enum.Font.GothamBold; Hi.Parent = bi; o(Hi, 6); Hi.MouseButton1Click:Connect(function() local Hi, Vi, ki = Ei.Text:match("^%s*(.-)%s*$"), tonumber(Fi.Text), tonumber(Ni.Text); if not Hi or #Hi < 1 then Pi.Text = "Escribe un nombre."; return; end; if Hi:find("[:,=]") then Pi.Text = "El nombre no puede contener : , o =."; return; end; if Hi == "Normal" or Hi == "Lagger" or Hi == "Desync" then Pi.Text = "Ese nombre esta reservado."; return; end; for Ei, Ei in ipairs(I) do if Ei.name == Hi then Pi.Text = "Ese nombre ya existe."; return; end; end; if not Vi or Vi < 1 or Vi > 200 then Pi.Text = "Normal: elige un valor entre 1 y 200."; return; end; if not ki or ki < 1 or ki > 200 then Pi.Text = "Carry: elige un valor entre 1 y 200."; return; end; local Ei = {name = Hi, boost = math.floor(Vi + 0.5), steal = math.floor(ki + 0.5)}; table.insert(I, Ei); N["CustomBoost_" .. Hi] = Ei.boost; N["CustomSteal_" .. Hi] = Ei.steal; mi(); bi:Destroy(); si(Ei); end); return bi; end; local function Hi(Ei, si, bi, Vi, Fi, Ni, Pi, ki) local xi = Instance.new("Frame"); xi:SetAttribute("RealmButtonThemeControl", true); xi.Size = UDim2.new(1, 0, 0, Ni and Q.toggleBindH or Q.toggleH); xi.BackgroundColor3 = L.row; xi.BackgroundTransparency = 0.82; xi.BorderSizePixel = 0; xi.LayoutOrder = Fi; xi.Parent = Ei; o(xi, 10); _G.__RealmKeybindRowStyle(xi); local Ei = Instance.new("UIScale", xi); Ei.Scale = 1; local Fi = l(Instance.new("TextLabel")); Fi.Size = UDim2.new(1, A and- 62 or- 72, 0, Ni and(A and 16 or 20) or Q.toggleH); Fi.Position = UDim2.new(0, A and 8 or 12, 0, Ni and(A and 2 or 3) or 0); Fi.BackgroundTransparency = 1; Fi.Text = si; Fi.TextColor3 = Color3.fromRGB(255, 255, 255); Fi.TextSize = Q.textSize; Fi.Font = Enum.Font.GothamBold; Fi.TextXAlignment = Enum.TextXAlignment.Left; Fi.Parent = xi; local _i = l(Instance.new("TextButton")); _i.Name = "ActiveMarker"; _i.Size = UDim2.fromOffset(A and 40 or 46, 24); _i.Position = UDim2.new(1, A and- 46 or- 52, 0.5,- 12); _i.BackgroundTransparency = 1; _i.BorderSizePixel = 0; _i.Text = ""; _i.AutoButtonColor = false; _i.ZIndex = 9; _i.Parent = xi; local tgTrack = Instance.new("Frame"); tgTrack.Name = "Track"; tgTrack.AnchorPoint = Vector2.new(0.5, 0.5); tgTrack.Position = UDim2.fromScale(0.5, 0.5); tgTrack.Size = UDim2.fromOffset(30, 15); tgTrack.BackgroundColor3 = Color3.fromRGB(18, 18, 22); tgTrack.BackgroundTransparency = 0.12; tgTrack.BorderSizePixel = 0; tgTrack.ZIndex = 9; tgTrack.Parent = _i; o(tgTrack, 8); local tgTrackStroke = e(tgTrack, Color3.fromRGB(72, 72, 72), 1); tgTrackStroke.Transparency = 0.4; local tgFill = Instance.new("Frame"); tgFill.Name = "Fill"; tgFill.Size = UDim2.fromScale(1, 1); tgFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255); tgFill.BackgroundTransparency = 1; tgFill.BorderSizePixel = 0; tgFill.ZIndex = 9; tgFill.Parent = tgTrack; o(tgFill, 8); local tgGrad = Instance.new("UIGradient"); tgGrad.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(165, 165, 165)); tgGrad.Rotation = 18; tgGrad.Parent = tgFill; local Li = Instance.new("Frame"); Li.Name = "ToggleKnob"; local zi = 11; Li.Size = UDim2.fromOffset(zi, zi); Li.AnchorPoint = Vector2.new(0, 0.5); Li.Position = UDim2.new(0, 2, 0.5, 0); Li.BackgroundColor3 = Color3.fromRGB(255, 255, 255); Li.BorderSizePixel = 0; Li.ZIndex = 10; Li.Parent = tgTrack; o(Li, 999); local tgKnobStroke = e(Li, Color3.fromRGB(125, 125, 125), 1); tgKnobStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; tgKnobStroke.Transparency = 0.15; local tgShine = Instance.new("Frame"); tgShine.Name = "Shine"; tgShine.Size = UDim2.new(1,- 4, 0, 3); tgShine.Position = UDim2.fromOffset(2, 1.5); tgShine.BackgroundColor3 = Color3.fromRGB(255, 255, 255); tgShine.BackgroundTransparency = 0.55; tgShine.BorderSizePixel = 0; tgShine.ZIndex = 11; tgShine.Parent = Li; o(tgShine, 3); local Si = ki or bi; if Ni and Si then local Ni = l(Instance.new("TextButton")); Ni.Size = UDim2.new(0, A and 36 or 42, 0, A and 14 or 17); Ni.Position = UDim2.new(0, A and 8 or 12, 1, A and- 17 or- 21); Ni.BackgroundColor3 = L.accentDim; Ni.BackgroundTransparency = 0.35; Ni.BorderSizePixel = 0; si = q[Si]; Ni.Text = si and(D(si)) or "-"; Ni.TextColor3 = L.text; Ni.TextSize = A and 8 or 9; Ni.Font = Enum.Font.GothamBold; Ni.Parent = xi; o(Ni, 5); Ni.MouseButton1Click:Connect(function() u(Ni, Si); end); table.insert(w, Ni); end; local si, Ni = Vi == true, false; local function Vi(ki) si = ki == true; Fi.TextColor3 = Color3.fromRGB(255, 255, 255); local tgPos = si and UDim2.new(1,- 13, 0.5, 0) or UDim2.new(0, 2, 0.5, 0); local tgKnobCol = si and Color3.fromRGB(20, 20, 24) or Color3.fromRGB(255, 255, 255); local tgEdge = si and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(72, 72, 72); local tgKnobEdge = si and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(125, 125, 125); if Ni then Z(Li, {Position = tgPos, BackgroundColor3 = tgKnobCol}, 0.18); Z(tgTrack, {BackgroundTransparency = si and 0 or 0.12}, 0.18); Z(tgFill, {BackgroundTransparency = si and 0 or 1}, 0.18); Z(tgKnobStroke, {Color = tgKnobEdge}, 0.18); Z(tgTrackStroke, {Color = tgEdge, Transparency = si and 0 or 0.4}, 0.18); else Li.Position = tgPos; Li.BackgroundColor3 = tgKnobCol; tgTrack.BackgroundTransparency = si and 0 or 0.12; tgFill.BackgroundTransparency = si and 0 or 1; tgKnobStroke.Color = tgKnobEdge; tgTrackStroke.Color = tgEdge; tgTrackStroke.Transparency = si and 0 or 0.4; Ni = true; end; end; Vi(si); _i.MouseButton1Click:Connect(function() Ei.Scale = 0.985; Z(Ei, {Scale = 1}, 0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out); local Ei = not si; Pi(Ei); Vi(bi and E[bi] == true or Ei); end); if bi then local Ei = U[bi]; U[bi] = function() if Ei then pcall(Ei); end; Vi(E[bi] == true); end; end; return Vi, xi; end; local function Ei(si, bi, Vi) local Fi = l(Instance.new("TextButton")); Fi.Size = UDim2.new(0, A and 46 or 56, 0, A and 16 or 20); Fi.Position = UDim2.new(1, A and- 94 or- 110, 0.5, A and- 8 or- 10); Fi.BackgroundColor3 = L.accentDim; Fi.BackgroundTransparency = 0.25; Fi.BorderSizePixel = 0; Fi.Text = bi; Fi.TextColor3 = Color3.fromRGB(255, 255, 255); Fi.TextSize = A and 8 or 9; Fi.Font = Enum.Font.GothamBold; Fi.ZIndex = 8; Fi.Parent = si; o(Fi, 5); e(Fi, Color3.fromRGB(45, 45, 45), 1); local si = Instance.new("UIScale", Fi); si.Scale = 1; Fi.MouseButton1Click:Connect(function() si.Scale = 0.92; Z(si, {Scale = 1}, 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out); local si = Vi(); if si then Fi.Text = tostring(si); end; end); return Fi; end; local function si(bi, Vi, Fi, Ni, Pi, ki) Fi = Instance.new("Frame"); Fi:SetAttribute("RealmButtonThemeControl", true); Fi.Size = UDim2.new(1, 0, 0, Q.actionH); Fi.BackgroundColor3 = L.row; Fi.BackgroundTransparency = 0.82; Fi.BorderSizePixel = 0; Fi.LayoutOrder = Ni; Fi.Parent = bi; o(Fi, 10); _G.__RealmKeybindRowStyle(Fi); local Ni = Instance.new("UIScale", Fi); Ni.Scale = 1; bi = l(Instance.new(ki == false and "TextLabel" or "TextButton")); bi.Size = UDim2.new(1,- 24, 1, 0); bi.Position = UDim2.new(0, A and 8 or 12, 0, 0); bi.BackgroundTransparency = 1; bi.Text = Vi; bi.TextColor3 = Color3.fromRGB(255, 255, 255); bi.TextSize = Q.textSize; bi.Font = Enum.Font.GothamBold; bi.TextXAlignment = Enum.TextXAlignment.Left; bi.Parent = Fi; if ki ~= false then bi.Name = "ActionButton"; bi.AutoButtonColor = false; bi.MouseButton1Click:Connect(function() Ni.Scale = 0.985; Z(Ni, {Scale = 1}, 0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out); Pi(); end); end; return Fi; end; local bi = T.Movement; Ki(bi, "SPEED CONFIGURATION", 0); hi(bi, "Normal Speed", N.NormalBoost, 1, function(Vi) N.NormalBoost = math.max(1, math.floor(Vi)); z = N.NormalBoost; mi(); end, "SelectNormalMode"); hi(bi, "Carry Speed", N.NormalSteal, 2, function(z) N.NormalSteal = math.max(1, math.floor(z)); S = N.NormalSteal; mi(); end, "Carry Speed"); Ki(bi, "LAGGER SPEED", 3); hi(bi, "Lagger Normal", N.LaggerBoost, 4, function(z) N.LaggerBoost = math.max(1, math.floor(z)); g = N.LaggerBoost; mi(); end, "SelectLaggerMode"); hi(bi, "Lagger Carry", N.LaggerSteal, 5, function(z) N.LaggerSteal = math.max(1, math.floor(z)); mi(); end); Ki(bi, "CONTROLS", 60); _G.__autoplayMode = _G.__autoplayMode or "Semi"; Hi(bi, "Auto Carry Speed", "Auto Carry Speed", E["Auto Carry Speed"], 62, false, function(b) Y("Auto Carry Speed", b); end); Ki(T.Combat, "MOVEMENT SETTINGS", 3); F, i = Hi(T.Combat, "Infinite Jump", "Inf Jump", E["Inf Jump"], 3.1, false, function(b) Y("Inf Jump", b); end); _G.__RealmInfJumpMode = _G.__RealmInfJumpMode or "hold"; Hi(T.Combat, "Unwalk", "Unwalk", E.Unwalk, 3.2, false, function(b) Y("Unwalk", b); end); Ki(bi, "TP DOWN", 73); Hi(bi, "Auto TP Down", "Auto TP Down", E["Auto TP Down"], 75, false, function(b) Y("Auto TP Down", b); end); hi(bi, "Height (studs)", N.AutoTPDownHeight, 76, function(b) N.AutoTPDownHeight = math.clamp(math.floor(b + 0.5), 1, 1000); mi(); end); i = T.Combat; Ki(i, "BAT CONTROLS", 0); Hi(i, "Bat Aimbot", "Aimbot", E.Aimbot, 1, false, function(b) Y("Aimbot", b); end); Hi(i, "Mirror TP Down", "Mirror TP Down", E["Mirror TP Down"], 1.5, false, function(b) Y("Mirror TP Down", b); end); Hi(i, "Lagger Aimbot", "Lagger Aimbot", E["Lagger Aimbot"], 2, false, function(b) Y("Lagger Aimbot", b); end); Hi(i, "Ragdoll Counter", "Ragdoll Counter", E["Ragdoll Counter"], 5.5, false, function(b) Y("Ragdoll Counter", b); end); Ki(i, "RAGDOLL", 5); Hi(i, "Anti Ragdoll", "Anti Ragdoll", E["Anti Ragdoll"], 6, false, function(b) Y("Anti Ragdoll", b); end); Hi(i, "Ragdoll Timer", "Ragdoll Timer", E["Ragdoll Timer"], 6.5, false, function(b) Y("Ragdoll Timer", b); end); Hi(i, "Enemy Ragdoll Timer", "Enemy Ragdoll Timer", E["Enemy Ragdoll Timer"], 6.7, false, function(b) Y("Enemy Ragdoll Timer", b); end); Hi(i, "Medusa Counter", "Medusa Counter", E["Medusa Counter"], 7, false, function(b) Y("Medusa Counter", b); end); Hi(i, "Anti Die", "Anti Die", E["Anti Die"], 8, false, function(b) Y("Anti Die", b); end); Ki(i, "TP BAT", 9); local b, b = Hi(i, "TP Bat", "TP Bat", E["TP Bat"], 10, false, function(F) Y("TP Bat", F); end); Ki(i, "AUTO STEAL", 15); I, n = Hi(i, "Auto Steal", "auto steal", E["auto steal"], 16, false, function(b) Y("auto steal", b); end); if k ~= "v2" and k ~= "v3" then k = "v1"; end; do
+    local versions = {{"v1", "V1", "Realm (original)"}, {"v2", "V2", "CZ"}, {"v3", "V3", "MVP"}};
+    local headH, optH = Q.inputH, A and 24 or 28;
+    local verRow = Instance.new("Frame");
+    verRow.Name = "RealmAutoGrabVersionRow";
+    verRow.Size = UDim2.new(1, 0, 0, headH);
+    verRow.BackgroundColor3 = L.row; verRow.BackgroundTransparency = 0.82; verRow.BorderSizePixel = 0;
+    verRow.LayoutOrder = 17; verRow.ClipsDescendants = true; verRow.Parent = i;
+    o(verRow, 10); _G.__RealmKeybindRowStyle(verRow);
+    local verLabel = l(Instance.new("TextLabel"));
+    verLabel.Size = UDim2.new(1, A and -108 or -134, 0, headH);
+    verLabel.Position = UDim2.new(0, A and 8 or 12, 0, 0);
+    verLabel.BackgroundTransparency = 1; verLabel.Text = "Auto Grab Version";
+    verLabel.TextColor3 = Color3.fromRGB(255, 255, 255); verLabel.TextSize = Q.textSize;
+    verLabel.Font = Enum.Font.GothamBold; verLabel.TextXAlignment = Enum.TextXAlignment.Left; verLabel.Parent = verRow;
+    local btnW, btnH = A and 86 or 108, A and 22 or 26;
+    local verHead = l(Instance.new("TextButton"));
+    verHead.Size = UDim2.fromOffset(btnW, btnH);
+    verHead.Position = UDim2.new(1, -(btnW + (A and 6 or 10)), 0, math.floor((headH - btnH) / 2));
+    verHead.BackgroundColor3 = L.accentDim; verHead.BackgroundTransparency = 0.25; verHead.BorderSizePixel = 0;
+    verHead.TextColor3 = L.text; verHead.TextSize = A and 9 or 10; verHead.Font = Enum.Font.GothamBold;
+    verHead.AutoButtonColor = false; verHead.Parent = verRow; o(verHead, 6);
+    local verOptions, verOpen = {}, false;
+    local function verRefresh()
+        local label = "V1";
+        for _, v in ipairs(versions) do if v[1] == k then label = v[2]; end; end;
+        verHead.Text = label .. (verOpen and "  ▲" or "  ▼");
+        for idx, b in ipairs(verOptions) do
+            local sel = versions[idx][1] == k;
+            b.BackgroundColor3 = sel and L.accent or L.bgDark;
+            b.BackgroundTransparency = sel and 0.15 or 0.4;
+            b.TextColor3 = sel and L.bgDark or L.text;
+        end;
+        verRow.Size = UDim2.new(1, 0, 0, verOpen and (headH + #versions * (optH + 4) + 4) or headH);
+    end;
+    for idx, v in ipairs(versions) do
+        local b = l(Instance.new("TextButton"));
+        b.Size = UDim2.new(1, -24, 0, optH);
+        b.Position = UDim2.new(0, 12, 0, headH + (idx - 1) * (optH + 4));
+        b.BorderSizePixel = 0; b.Text = v[2] .. "  -  " .. v[3];
+        b.TextSize = A and 9 or 10; b.Font = Enum.Font.GothamBold; b.AutoButtonColor = false; b.Parent = verRow; o(b, 6);
+        b.MouseButton1Click:Connect(function()
+            local api = _G.RealmAutoGrab;
+            if api and api.SetMode then pcall(api.SetMode, v[1]); end;
+            verOpen = false; verRefresh();
+        end);
+        verOptions[idx] = b;
+    end;
+    verHead.MouseButton1Click:Connect(function() verOpen = not verOpen; verRefresh(); end);
+    _G.__RealmRefreshAutoGrabVersion = verRefresh;
+    verRefresh();
+end; 
+hi(i, "Steal Radius", P.Radius, 18, function(b) P.Radius = math.clamp(math.floor(b), 10, 150); mi(); end); local function stepRow(par, label, init, order, step, minV, maxV, decimals, onChange)
         local fr = Instance.new("Frame");
         fr.Size = UDim2.new(1, 0, 0, Q.inputH);
         fr.BackgroundColor3 = L.row;
