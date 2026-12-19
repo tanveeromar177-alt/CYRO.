@@ -6904,240 +6904,261 @@ end;
                                         local ci = Fi(Ei, "Auto Grab", "auto steal");
                                         pcall(function() Y(ci); end);
                                         do
-                                            local Y = Instance.new("Frame", V);
-                                            Y.Name = "AkatsukiAutoGrabBar";
-                                            Y.AnchorPoint = Vector2.new(0.5, 0);
-                                            local barW = A and 300 or 360;
-                                            Y.Size = UDim2.new(0, barW, 0, A and 58 or 66);
-                                            do local pos = _G._AkatsukiHub_UI_AutoGrabBarPos;
-                                                if pos and pos.x and pos.y then
-                                                    Y.Position = UDim2.fromOffset(pos.x, pos.y);
-                                                else
-                                                    Y.Position = UDim2.new(0.5, 0, 0, A and 56 or 70);
-                                                end;
-                                            end;
-                                            Y.BackgroundTransparency = 1;
-                                            Y.BorderSizePixel = 0;
-                                            Y.ZIndex = 500;
-                                            Y.Active = true;
-                                            Y.Visible = false;
-                                            -- Black transparent card behind whole steal HUD (reference style)
-                                            local hudBg = Instance.new("Frame", Y);
-                                            hudBg.Name = "StealHudBg";
-                                            hudBg.Size = UDim2.new(1, 8, 1, 6);
-                                            hudBg.Position = UDim2.new(0, -4, 0, -3);
-                                            hudBg.BackgroundColor3 = Color3.fromRGB(0, 0, 0);
-                                            hudBg.BackgroundTransparency = 0.45;
-                                            hudBg.BorderSizePixel = 0;
-                                            hudBg.ZIndex = 500;
-                                            Instance.new("UICorner", hudBg).CornerRadius = UDim.new(0, 12);
-                                            local hudBgStroke = Instance.new("UIStroke", hudBg);
-                                            hudBgStroke.Color = Color3.fromRGB(160, 160, 170);
-                                            hudBgStroke.Thickness = 1;
-                                            hudBgStroke.Transparency = 0.55;
-                                            -- Top status strip (AKATSUKIDUELS | FPS | PING)
-                                            local topBar = Instance.new("Frame", Y);
-                                            topBar.Name = "StatusStrip";
-                                            topBar.Size = UDim2.new(1, 0, 0, A and 22 or 24);
-                                            topBar.Position = UDim2.new(0, 0, 0, 0);
-                                            topBar.BackgroundColor3 = Color3.fromRGB(12, 12, 16);
-                                            topBar.BackgroundTransparency = 0.25;
-                                            topBar.BorderSizePixel = 0;
-                                            topBar.ZIndex = 501;
-                                            Instance.new("UICorner", topBar).CornerRadius = UDim.new(0, 8);
-                                            local topStroke = Instance.new("UIStroke", topBar);
-                                            topStroke.Color = Color3.fromRGB(180, 180, 190);
-                                            topStroke.Thickness = 1;
-                                            topStroke.Transparency = 0.45;
-                                            local brandLbl = Instance.new("TextLabel", topBar);
-                                            brandLbl.Size = UDim2.new(0, A and 90 or 100, 1, 0);
-                                            brandLbl.Position = UDim2.new(0, 10, 0, 0);
-                                            brandLbl.BackgroundTransparency = 1;
-                                            brandLbl.Text = "◆ AKATSUKIDUELS";
-                                            brandLbl.TextColor3 = Color3.fromRGB(230, 230, 235);
-                                            brandLbl.Font = Enum.Font.GothamBlack;
-                                            brandLbl.TextSize = A and 9 or 11;
-                                            brandLbl.TextXAlignment = Enum.TextXAlignment.Left;
-                                            brandLbl.ZIndex = 502;
-                                            Z = Instance.new("TextLabel", topBar);
-                                            Z.Name = "FPSLabel";
-                                            Z.Size = UDim2.new(0, A and 70 or 80, 1, 0);
-                                            Z.Position = UDim2.new(0, A and 100 or 115, 0, 0);
-                                            Z.BackgroundTransparency = 1;
-                                            Z.Text = "FPS 0";
-                                            Z.TextColor3 = Color3.fromRGB(200, 200, 210);
-                                            Z.Font = Enum.Font.GothamBold;
-                                            Z.TextSize = A and 8 or 10;
-                                            Z.TextXAlignment = Enum.TextXAlignment.Left;
-                                            Z.ZIndex = 502;
-                                            p = Instance.new("TextLabel", topBar);
-                                            p.Name = "PingLabel";
-                                            p.Size = UDim2.new(0, A and 80 or 90, 1, 0);
-                                            p.Position = UDim2.new(1, A and -90 or -100, 0, 0);
-                                            p.BackgroundTransparency = 1;
-                                            p.Text = "PING 0ms";
-                                            p.TextColor3 = Color3.fromRGB(200, 200, 210);
-                                            p.Font = Enum.Font.GothamBold;
-                                            p.TextSize = A and 8 or 10;
-                                            p.TextXAlignment = Enum.TextXAlignment.Right;
-                                            p.ZIndex = 502;
-                                            -- Bottom steal progress card
-                                            local stealCard = Instance.new("Frame", Y);
-                                            stealCard.Name = "StealCard";
-                                            stealCard.Size = UDim2.new(1, 0, 0, A and 32 or 36);
-                                            stealCard.Position = UDim2.new(0, 0, 0, A and 26 or 28);
-                                            stealCard.BackgroundColor3 = Color3.fromRGB(10, 10, 14);
-                                            stealCard.BackgroundTransparency = 0.2;
-                                            stealCard.BorderSizePixel = 0;
-                                            stealCard.ZIndex = 501;
-                                            Instance.new("UICorner", stealCard).CornerRadius = UDim.new(0, 10);
-                                            local cardStroke = Instance.new("UIStroke", stealCard);
-                                            cardStroke.Color = Color3.fromRGB(170, 170, 180);
-                                            cardStroke.Thickness = 1.2;
-                                            cardStroke.Transparency = 0.4;
-                                            ci = Instance.new("TextLabel", stealCard);
-                                            ci.Name = "StealStatus";
-                                            ci.Size = UDim2.new(0.45, 0, 0, 14);
-                                            ci.Position = UDim2.new(0, 12, 0, 3);
-                                            ci.BackgroundTransparency = 1;
-                                            ci.Text = "STEALING...";
-                                            ci.TextColor3 = Color3.fromRGB(235, 235, 240);
-                                            ci.Font = Enum.Font.GothamBold;
-                                            ci.TextSize = A and 9 or 10;
-                                            ci.TextXAlignment = Enum.TextXAlignment.Left;
-                                            ci.ZIndex = 505;
-                                            Hi = Instance.new("TextLabel", stealCard);
-                                            Hi.Name = "StealPercent";
-                                            Hi.Size = UDim2.new(0, 40, 0, 14);
-                                            Hi.Position = UDim2.new(1, -48, 0, 3);
-                                            Hi.BackgroundTransparency = 1;
-                                            Hi.Text = "0%";
-                                            Hi.TextColor3 = Color3.fromRGB(230, 230, 235);
-                                            Hi.Font = Enum.Font.GothamBlack;
-                                            Hi.TextSize = A and 9 or 11;
-                                            Hi.TextXAlignment = Enum.TextXAlignment.Right;
-                                            Hi.ZIndex = 505;
-                                            -- Track
-                                            ki = Instance.new("Frame", stealCard);
-                                            ki.Name = "Track";
-                                            ki.Size = UDim2.new(1, -24, 0, A and 10 or 12);
-                                            ki.Position = UDim2.new(0, 12, 1, A and -16 or -18);
-                                            ki.BackgroundColor3 = Color3.fromRGB(40, 40, 48);
-                                            ki.BorderSizePixel = 0;
-                                            ki.ZIndex = 502;
-                                            Instance.new("UICorner", ki).CornerRadius = UDim.new(1, 0);
-                                            -- Segment lines
-                                            do local seg = Instance.new("Frame", ki);
-                                                seg.Size = UDim2.fromScale(1, 1);
-                                                seg.BackgroundTransparency = 1;
-                                                seg.ZIndex = 503;
-                                                for i = 1, 5 do
-                                                    local line = Instance.new("Frame", seg);
-                                                    line.Size = UDim2.new(0, 1, 0.7, 0);
-                                                    line.Position = UDim2.new(i / 6, 0, 0.15, 0);
-                                                    line.BackgroundColor3 = Color3.fromRGB(20, 20, 24);
-                                                    line.BackgroundTransparency = 0.35;
-                                                    line.BorderSizePixel = 0;
-                                                    line.ZIndex = 504;
-                                                end;
-                                            end;
-                                            -- Fill
-                                            local fill = Instance.new("Frame", ki);
-                                            fill.Name = "Fill";
-                                            fill.Size = UDim2.new(0, 0, 1, 0);
-                                            fill.Position = UDim2.new(0, 0, 0, 0);
-                                            fill.BorderSizePixel = 0;
-                                            fill.BackgroundColor3 = Color3.fromRGB(200, 200, 210);
-                                            fill.ClipsDescendants = true;
-                                            fill.ZIndex = 505;
-                                            Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0);
-                                            local fillGrad = Instance.new("UIGradient", fill);
-                                            fillGrad.Color = ColorSequence.new({
-                                                ColorSequenceKeypoint.new(0, Color3.fromRGB(140, 140, 150)),
-                                                ColorSequenceKeypoint.new(0.5, Color3.fromRGB(210, 210, 220)),
-                                                ColorSequenceKeypoint.new(1, Color3.fromRGB(240, 240, 245)),
-                                            });
-                                            fillGrad.Rotation = 0;
-                                            p = fill; -- (legacy) shared upvalue, no longer trusted by the update loop
-                                            local stealUI = {fill = fill, track = ki, pct = Hi, status = ci, stroke = cardStroke};
-                                            -- Knob
-                                            local knob = Instance.new("Frame", ki);
-                                            knob.Name = "Knob";
-                                            knob.AnchorPoint = Vector2.new(0.5, 0.5);
-                                            knob.Size = UDim2.fromOffset(A and 14 or 16, A and 14 or 16);
-                                            knob.Position = UDim2.new(0, 0, 0.5, 0);
-                                            knob.BackgroundColor3 = Color3.fromRGB(245, 245, 250);
-                                            knob.BorderSizePixel = 0;
-                                            knob.ZIndex = 506;
-                                            Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0);
-                                            local knobStroke = Instance.new("UIStroke", knob);
-                                            knobStroke.Color = Color3.fromRGB(180, 180, 190);
-                                            knobStroke.Thickness = 1.5;
-                                            _G.__AkatsukiStealKnob = knob; stealUI.knob = knob;
-                                            local function Fi(xi)
-                                                fillGrad.Color = ColorSequence.new({
-                                                    ColorSequenceKeypoint.new(0, Color3.fromRGB(120, 120, 130)),
-                                                    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(200, 200, 210)),
-                                                    ColorSequenceKeypoint.new(1, Color3.fromRGB(235, 235, 240)),
-                                                });
-                                                fill.BackgroundColor3 = Color3.fromRGB(200, 200, 210);
-                                            end;
-                                            _G.__AkatsukiApplyAutoStealBarTheme = Fi;
-                                            Fi(_G.__AkatsukiGuiTheme or "GUI 1");
-                                            -- dummy expand helpers kept for compatibility
-                                            local Pi, ci_w, ii_w, Qi_w = barW, barW, A and 205 or 280, barW;
-                                            local Fi_exp = true;
-                                            local function xi(_i) end;
-                                            local Fi_mode = {v1 = "v1", v2 = "v2", v3 = "v3"};
-                                            local function xi_mode(_i) return Fi_mode[_i] or Fi_mode.v1; end;
-                                            local Fi = Instance.new("TextLabel", stealCard);
-                                            Fi.Size = UDim2.new(0, 0, 0, 0);
-                                            Fi.BackgroundTransparency = 1;
-                                            Fi.Text = "";
-                                            Fi.Visible = false;
-                                            -- Drag fix: use Position offsets only (no AbsolutePosition on release)
-                                            do
-                                                local dragging, dragInfo, touchInput = false, nil, nil;
-                                                Y.InputBegan:Connect(function(input)
-                                                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                                                        dragging = true;
-                                                        dragInfo = {
-                                                            pointer = input.Position,
-                                                            posX = Y.Position.X.Offset,
-                                                            posY = Y.Position.Y.Offset,
-                                                        };
-                                                        if input.UserInputType == Enum.UserInputType.Touch then
-                                                            touchInput = input;
-                                                        end;
-                                                    end;
-                                                end);
-                                                Y.InputChanged:Connect(function(input)
-                                                    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-                                                        touchInput = input;
-                                                    end;
-                                                end);
-                                                _G.__AkatsukiTrackConn(R.InputChanged:Connect(function(input)
-                                                    if not dragging or not dragInfo then return; end;
-                                                    if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return; end;
-                                                    if touchInput and input ~= touchInput and input.UserInputType == Enum.UserInputType.Touch then return; end;
-                                                    local delta = input.Position - dragInfo.pointer;
-                                                    Y.Position = UDim2.fromOffset(dragInfo.posX + delta.X, dragInfo.posY + delta.Y);
-                                                end));
-                                                _G.__AkatsukiTrackConn(R.InputEnded:Connect(function(input)
-                                                    if not dragging then return; end;
-                                                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                                                        dragging = false;
-                                                        _G._AkatsukiHub_UI_AutoGrabBarPos = {
-                                                            x = Y.Position.X.Offset,
-                                                            y = Y.Position.Y.Offset,
-                                                        };
-                                                        dragInfo, touchInput = nil, nil;
-                                                        pcall(mi);
-                                                    end;
-                                                end));
-                                            end;
+    local Y = Instance.new("Frame", V)
+    Y.Name = "AkatsukiAutoGrabBar"
+    Y.AnchorPoint = Vector2.new(0, 0)
+    local t, nN = A and 230 or 310, A and 205 or 280
+    local QN, UN, hN =
+      math.floor((t + nN) / 2),
+      _G._AkatsukiHub_UI_AutoGrabBarSize,
+      _G._AkatsukiHub_UI_AutoGrabExpanded ~= nil and _G._AkatsukiHub_UI_AutoGrabExpanded or true
+    local savedSize = tonumber(UN)
+    local LN = (if savedSize and savedSize < nN then nil else savedSize)
+        and (math.clamp(if savedSize and savedSize < nN then nil else savedSize, nN, t))
+      or t
+    if UN and (tonumber(UN)) and tonumber(UN) <= nN then
+      hN = false
+    end
+    _G._AkatsukiHub_UI_AutoGrabExpanded = hN
+    Y.Size = UDim2.new(0, LN, 0, A and 50 or 58)
+    UN = _G._AkatsukiHub_UI_AutoGrabBarPos
+    if UN and UN.x and UN.y then
+      Y.Position = UDim2.fromOffset(UN.x, UN.y)
+    else
+      Y.Position = UDim2.new(0.5, -LN / 2, 0.8, 0)
+    end
+    Y.BackgroundColor3 = Color3.fromRGB(18, 18, 21)
+    Y.BackgroundTransparency = 0
+    Y.BorderSizePixel = 0
+    Y.ZIndex = 500
+    Y.Active = true
+    Y.Draggable = false
+    Y.Visible = false
+    Instance.new("UICorner", Y).CornerRadius = UDim.new(0, 5)
+    local ON = Instance.new("UIStroke", Y)
+    ON.Color = Color3.fromRGB(92, 34, 40)
+    ON.Thickness = 1.5
+    ON.Transparency = 0.08
+    ON.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    local _N = Instance.new("UIGradient", Y)
+    _N.Color = ColorSequence.new({
+      ColorSequenceKeypoint.new(0, Color3.fromRGB(34, 34, 38)),
+      ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 14, 17)),
+    })
+    _N.Rotation = 90
+    nN = Instance.new("Frame", Y)
+    nN.Size = UDim2.new(0, A and 70 or 82, 1, -4)
+    nN.Position = UDim2.new(1, A and -72 or -84, 0, 2)
+    nN.BackgroundTransparency = 1
+    nN.Visible = true
+    nN.ZIndex = 504
+    UN = Instance.new("Frame", nN)
+    UN.Name = "Divider"
+    UN.Size = UDim2.new(0, 1, 1, -10)
+    UN.Position = UDim2.new(0, 0, 0, 5)
+    UN.BorderSizePixel = 0
+    UN.BackgroundColor3 = Color3.fromRGB(92, 34, 40)
+    UN.BackgroundTransparency = 0.25
+    UN.ZIndex = 505
+    Z = Instance.new("TextLabel", nN)
+    Z.Name = "FPSLabel"
+    Z.Size = UDim2.new(1, -10, 0, 14)
+    Z.Position = UDim2.new(0, A and 7 or 9, 0, A and 6 or 9)
+    Z.BackgroundTransparency = 1
+    Z.TextColor3 = Color3.fromRGB(235, 235, 240)
+    Z.Font = Enum.Font.GothamBold
+    Z.TextSize = A and 8 or 9
+    Z.TextXAlignment = Enum.TextXAlignment.Left
+    Z.ZIndex = 506
+    Z.Visible = true
+    p = Instance.new("TextLabel", nN)
+    p.Name = "PingLabel"
+    p.Size = UDim2.new(1, -10, 0, 14)
+    p.Position = UDim2.new(0, A and 7 or 9, 0, A and 23 or 27)
+    p.BackgroundTransparency = 1
+    p.TextColor3 = Color3.fromRGB(235, 235, 240)
+    p.Font = Enum.Font.GothamBold
+    p.TextSize = A and 8 or 9
+    p.TextXAlignment = Enum.TextXAlignment.Left
+    p.ZIndex = 506
+    p.Visible = true
+    Z.Text = "FPS 0"; p.Text = "PING 0ms";
+    local donorR = Instance.new("TextLabel", nN)
+    donorR.Size = UDim2.new(0, 54, 1, 0)
+    donorR.Position = UDim2.new(1, -84, 0, 0)
+    donorR.BackgroundTransparency = 1
+    donorR.TextColor3 = Color3.fromRGB(235, 235, 240)
+    donorR.Font = Enum.Font.GothamBold
+    donorR.TextSize = 11
+    donorR.TextXAlignment = Enum.TextXAlignment.Right
+    donorR.ZIndex = 502
+    donorR.Visible = false
+    local donorX = Instance.new("TextButton", Y)
+    donorX.Size = UDim2.new(0, 16, 0, 16)
+    donorX.Position = UDim2.new(1, -22, 0, 3)
+    donorX.AnchorPoint = Vector2.new(0, 0)
+    donorX.BackgroundTransparency = 0.2
+    donorX.BackgroundColor3 = Color3.fromRGB(110, 110, 110)
+    donorX.TextColor3 = Color3.fromRGB(235, 240, 245)
+    donorX.Font = Enum.Font.GothamBold
+    donorX.TextSize = 10
+    donorX.Text = hN and "-" or "+"
+    donorX.Visible = false
+    Instance.new("UICorner", donorX).CornerRadius = UDim.new(1, 0)
+    donorX.ZIndex = 510
+    local UN
+    local function iN(SN)
+      if not SN or tonumber(SN) == nil then
+        return
+      end
+      if
+        pcall(function()
+          if Y and Y.Size and Y.Size.Y then
+            local ZN = Y.Size.Y.Offset or (A and 50 or 58)
+            Y.Size = UDim2.new(0, tonumber(SN), 0, ZN)
+          end
+          if UN and UN.Size then
+            UN.Size = UDim2.new(1, A and -84 or -96, 0, A and 6 or 7)
+          end
+        end)
+      then
+        _G._AkatsukiHub_UI_AutoGrabBarSize = tonumber(SN)
+        pcall(mi)
+      end
+    end
+    if not hN then
+      iN(QN)
+    end
+    donorX.MouseButton1Click:Connect(function()
+      hN = not hN
+      _G._AkatsukiHub_UI_AutoGrabExpanded = hN
+      if hN then
+        iN(t)
+        donorX.Text = "-"
+      else
+        iN(QN)
+        donorX.Text = "+"
+      end
+    end)
+    UN = Instance.new("Frame", Y)
+    UN.Size = UDim2.new(1, A and -84 or -96, 0, A and 6 or 7)
+    UN.Position = UDim2.new(0, 8, 0, A and 31 or 36)
+    UN.BackgroundColor3 = Color3.fromRGB(32, 32, 36)
+    UN.BorderSizePixel = 0
+    UN.ZIndex = 500
+    Instance.new("UICorner", UN).CornerRadius = UDim.new(0, 2)
+    local donorX = Instance.new("Frame", UN)
+    donorX.Size = UDim2.new(0, 0, 1, 0)
+    donorX.Position = UDim2.new(0, 0, 0, 0)
+    donorX.BorderSizePixel = 0
+    donorX.BackgroundColor3 = Color3.fromRGB(118, 30, 38)
+    donorX.ClipsDescendants = true
+    donorX.ZIndex = 502
+    Instance.new("UICorner", donorX).CornerRadius = UDim.new(0, 2)
+    local t, QN = Instance.new("UIGradient", donorX), Color3.fromRGB(215, 40, 52)
+    local function hN(iN)
+      QN = Color3.fromRGB(215, 40, 52)
+      t.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(250, 105, 116)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(170, 22, 34)),
+      })
+      donorX.BackgroundColor3 = QN
+    end
+    _G.__AkatsukiApplyAutoStealBarTheme = hN
+    hN(_G.__AkatsukiGuiTheme or "GUI 1")
+    local t = Instance.new("TextLabel", Y)
+    t.Size = UDim2.new(1, A and -76 or -88, 1, 0)
+    t.Position = UDim2.new(0, 0, 0, 0)
+    t.BackgroundTransparency = 1
+    t.Text = "AUTO STEAL  0%"
+    t.TextColor3 = Color3.fromRGB(248, 248, 250)
+    t.TextStrokeTransparency = 1
+    t.TextSize = A and 10 or 12
+    t.Font = Enum.Font.GothamBold
+    t.TextXAlignment = Enum.TextXAlignment.Center
+    t.ZIndex = 503
+    t.Visible = false
+    nN = Instance.new("TextLabel", Y)
+    nN.Size = UDim2.new(0, 120, 0, 15)
+    nN.Position = UDim2.new(0, 15, 0, 29)
+    nN.BackgroundTransparency = 1
+    nN.Text = ""
+    nN.TextColor3 = Color3.fromRGB(220, 220, 225)
+    nN.TextSize = 9
+    nN.Font = Enum.Font.GothamBold
+    nN.TextXAlignment = Enum.TextXAlignment.Left
+    nN.ZIndex = 503
+    nN.Visible = false
+    local nN = Instance.new("TextLabel", Y)
+    nN.Size = UDim2.new(0, 48, 0, 18)
+    nN.Position = UDim2.new(1, A and -116 or -132, 0, 4)
+    nN.BackgroundTransparency = 1
+    nN.Text = "0%"
+    nN.TextColor3 = Color3.fromRGB(248, 248, 250)
+    nN.TextStrokeTransparency = 1
+    nN.TextSize = 11
+    nN.Font = Enum.Font.GothamBold
+    nN.TextXAlignment = Enum.TextXAlignment.Right
+    nN.ZIndex = 504
+    nN.Visible = true
+    local hN = Instance.new("TextLabel", Y)
+    hN.Size = UDim2.new(1, A and -126 or -142, 0, A and 22 or 24)
+    hN.Position = UDim2.new(0, 8, 0, 3)
+    hN.BackgroundTransparency = 1
+    hN.Text = "Akatsuki Auto Steal"
+    hN.TextColor3 = Color3.fromRGB(242, 242, 245)
+    hN.Font = Enum.Font.GothamBold
+    hN.TextSize = 11
+    hN.TextXAlignment = Enum.TextXAlignment.Left
+    hN.ZIndex = 504
+    hN.Visible = true
+
+    local stealUI = {fill = donorX, track = UN, pct = nN, status = hN, stroke = ON};
+    local Fi = Instance.new("TextLabel", Y);
+    Fi.Size = UDim2.fromOffset(0, 0); Fi.Visible = false;
+    local function xi_mode(mode) return tostring(mode); end;
+    -- Work only in parent-local coordinates: AbsolutePosition includes GUI inset.
+    local function stealDragOffset(startOffset, pointerStart, pointerNow)
+        return startOffset + pointerNow - pointerStart;
+    end;
+    local dragging, dragInfo, dragInput = false, nil, nil;
+    local function barLocalPosition()
+        local parentSize = V.AbsoluteSize;
+        return Y.Position.X.Scale * parentSize.X + Y.Position.X.Offset,
+            Y.Position.Y.Scale * parentSize.Y + Y.Position.Y.Offset;
+    end;
+    _G.__AkatsukiGuiPositionResetters.AutoGrab = function()
+        dragging, dragInfo, dragInput = false, nil, nil;
+        Y.AnchorPoint = Vector2.new(0, 0);
+        Y.Position = UDim2.new(0.5, -Y.Size.X.Offset / 2, 0.8, 0);
+        _G._AkatsukiHub_UI_AutoGrabBarPos = nil;
+    end;
+    Y.InputBegan:Connect(function(input)
+        if dragging then return; end;
+        if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return; end;
+        local x, y = barLocalPosition();
+        dragging = true; dragInput = input;
+        dragInfo = {pointer = input.Position, x = x, y = y};
+    end);
+    _G.__AkatsukiTrackConn(R.InputChanged:Connect(function(input)
+        if not dragging or not dragInfo then return; end;
+        local touch = dragInput.UserInputType == Enum.UserInputType.Touch;
+        if touch and input ~= dragInput then return; end;
+        if not touch and input.UserInputType ~= Enum.UserInputType.MouseMovement then return; end;
+        Y.Position = UDim2.fromOffset(
+            stealDragOffset(dragInfo.x, dragInfo.pointer.X, input.Position.X),
+            stealDragOffset(dragInfo.y, dragInfo.pointer.Y, input.Position.Y));
+    end));
+    _G.__AkatsukiTrackConn(R.InputEnded:Connect(function(input)
+        if not dragging or input ~= dragInput then return; end;
+        -- Save the current local position, without moving the bar on release.
+        local x, y = barLocalPosition();
+        _G._AkatsukiHub_UI_AutoGrabBarPos = {x = x, y = y};
+        dragging, dragInfo, dragInput = false, nil, nil;
+        pcall(mi);
+    end));
                                             local Ei = {displayProgress = 0, radiusProgress = 0, targetInRadius = false, radiusCheckElapsed = 0, uiElapsed = 0, lastVisible = nil, lastPercent = nil, lastActive = nil, lastMode = nil};
-                                            _G.__AkatsukiTrackConn (c.Heartbeat:Connect(function(Pi) Ei.uiElapsed = Ei.uiElapsed + (Pi or 0); if Ei.uiElapsed < 0.05 then return; end; Pi = Ei.uiElapsed; Ei.uiElapsed = 0; if Ei.lastMode ~= k then Ei.lastMode = k; Fi.Text = "Akatsuki Auto Grab " .. tostring(xi_mode(k)); end; if E["auto steal"] ~= true and(J or 0) <= 0 and Ei.displayProgress <= 0.001 then if Ei.lastVisible ~= false then Y.Visible = false; Ei.lastVisible = false; end; return; end; Ei.radiusCheckElapsed = Ei.radiusCheckElapsed + (Pi or 0); local xi = _G.__AkatsukiAutoGrabRagdollBlocked == true; if xi then Ei.targetInRadius = false; Ei.radiusProgress = 0; end; if Ei.radiusCheckElapsed >= 0.25 then Ei.radiusCheckElapsed = 0; Ei.targetInRadius = false; local _i = f.busy or (_G.__AkatsukiAutoStealEngines ~= nil and (_G.__AkatsukiAutoStealEngines.cz.busy or _G.__AkatsukiAutoStealEngines.mvp.busy)); if not xi and not _i and E["auto steal"] == true and _G.__AkatsukiAutoGrabTargetInRadius then local f = math.clamp(tonumber(P.Radius) or 65, 10, 150); local _i, Li = pcall(_G.__AkatsukiAutoGrabTargetInRadius, f); Ei.targetInRadius = _i and Li == true; end; end; local f = xi and 0 or(math.clamp(J or 0, 0, 1)); if Ei.targetInRadius then if f > 0 then Ei.radiusProgress = f; else xi = math.max(0.1, tonumber(P.Duration) or 1.3); Ei.radiusProgress = Ei.radiusProgress + (Pi or 0) / xi; if Ei.radiusProgress >= 1 then Ei.radiusProgress = 0; end; end; else Ei.radiusProgress = 0; end; local J, xi = math.max(f, Ei.radiusProgress), stealUI.track.AbsoluteSize.X; xi = if(if xi <= 0 then Y.AbsoluteSize.X - (A and 76 or 88) else xi) <= 0 then A and 192 or 222 else if xi <= 0 then Y.AbsoluteSize.X - (A and 76 or 88) else xi; local ki, _i, Li = math.clamp(J * xi, 0, xi), Ei.displayProgress * xi, J > Ei.displayProgress and 18 or 22; _i += (ki - _i) * math.min(Li * Pi, 1); _i = if math.abs(_i - ki) < 0.5 then ki else _i; Ei.displayProgress = xi > 0 and(math.clamp(_i / xi, 0, 1)) or 0; stealUI.fill.Size = UDim2.new(0, _i, 1, 0); stealUI.knob.Position = UDim2.new(0, math.clamp(_i, 0, xi), 0.5, 0); Li = E["auto steal"] == true or J > 0; if Li ~= Ei.lastVisible then Y.Visible = Li; Ei.lastVisible = Li; end; Li = math.floor(J * 100); Li = math.clamp(Li, 0, 100); if Li ~= Ei.lastPercent then stealUI.pct.Text = tostring(Li) .. "%"; stealUI.status.Text = (Li > 0 and Li < 100) and "STEALING..." or (Li >= 100 and "STOLEN!" or "STEALING..."); Ei.lastPercent = Li; end; f = J > 0; if f ~= Ei.lastActive then if f then stealUI.stroke.Color = Color3.fromRGB(92, 94, 100); stealUI.stroke.Transparency = 0.08; else stealUI.stroke.Color = Color3.fromRGB(170, 170, 180); stealUI.stroke.Transparency = 0.4; end; end; Ei.lastActive = f; end));
+                                            _G.__AkatsukiTrackConn (c.Heartbeat:Connect(function(Pi) Ei.uiElapsed = Ei.uiElapsed + (Pi or 0); if Ei.uiElapsed < 0.05 then return; end; Pi = Ei.uiElapsed; Ei.uiElapsed = 0; if Ei.lastMode ~= k then Ei.lastMode = k; Fi.Text = "Akatsuki Auto Grab " .. tostring(xi_mode(k)); end; if E["auto steal"] ~= true and(J or 0) <= 0 and Ei.displayProgress <= 0.001 then if Ei.lastVisible ~= false then Y.Visible = false; Ei.lastVisible = false; end; return; end; Ei.radiusCheckElapsed = Ei.radiusCheckElapsed + (Pi or 0); local xi = _G.__AkatsukiAutoGrabRagdollBlocked == true; if xi then Ei.targetInRadius = false; Ei.radiusProgress = 0; end; if Ei.radiusCheckElapsed >= 0.25 then Ei.radiusCheckElapsed = 0; Ei.targetInRadius = false; local _i = f.busy or (_G.__AkatsukiAutoStealEngines ~= nil and (_G.__AkatsukiAutoStealEngines.cz.busy or _G.__AkatsukiAutoStealEngines.mvp.busy)); if not xi and not _i and E["auto steal"] == true and _G.__AkatsukiAutoGrabTargetInRadius then local f = math.clamp(tonumber(P.Radius) or 65, 10, 150); local _i, Li = pcall(_G.__AkatsukiAutoGrabTargetInRadius, f); Ei.targetInRadius = _i and Li == true; end; end; local f = xi and 0 or(math.clamp(J or 0, 0, 1)); if Ei.targetInRadius then if f > 0 then Ei.radiusProgress = f; else xi = math.max(0.1, tonumber(P.Duration) or 1.3); Ei.radiusProgress = Ei.radiusProgress + (Pi or 0) / xi; if Ei.radiusProgress >= 1 then Ei.radiusProgress = 0; end; end; else Ei.radiusProgress = 0; end; local J, xi = math.max(f, Ei.radiusProgress), stealUI.track.AbsoluteSize.X; xi = if(if xi <= 0 then Y.AbsoluteSize.X - (A and 76 or 88) else xi) <= 0 then A and 192 or 222 else if xi <= 0 then Y.AbsoluteSize.X - (A and 76 or 88) else xi; local ki, _i, Li = math.clamp(J * xi, 0, xi), Ei.displayProgress * xi, J > Ei.displayProgress and 18 or 22; _i += (ki - _i) * math.min(Li * Pi, 1); _i = if math.abs(_i - ki) < 0.5 then ki else _i; Ei.displayProgress = xi > 0 and(math.clamp(_i / xi, 0, 1)) or 0; stealUI.fill.Size = UDim2.new(0, _i, 1, 0); Li = E["auto steal"] == true or J > 0; if Li ~= Ei.lastVisible then Y.Visible = Li; Ei.lastVisible = Li; end; Li = math.floor(J * 100); Li = math.clamp(Li, 0, 100); if Li ~= Ei.lastPercent then stealUI.pct.Text = tostring(Li) .. "%"; Ei.lastPercent = Li; end; f = J > 0; if f ~= Ei.lastActive then if f then stealUI.stroke.Color = Color3.fromRGB(92, 94, 100); stealUI.stroke.Transparency = 0.08; else stealUI.stroke.Color = Color3.fromRGB(92, 34, 40); stealUI.stroke.Transparency = 0.08; end; end; Ei.lastActive = f; end));
                                         end;
                                         a = Vi(o.Visuals, "VISUALS");
                                         Ni(a, "anti lag", "Anti Lag");
