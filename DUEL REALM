@@ -258,8 +258,7 @@ Config = {
 	lockButtonsEnabled = false,
 	btnPanelEnabled = false,
 	btnPanelImageId = "",
-	mainBgImageId = "137289168329238",
-	accentName = "White",
+	mainBgImageId = "",
 	uiScale = UserInputService.TouchEnabled and 0.8 or 1,
 	popupScale = 1,
 	floatScale = 0.7,
@@ -1142,86 +1141,6 @@ do
 		end)
 	end
 end
--- ===== ACCENT COLOR: red / purple / white / blue =====
--- One choice recolours four things only: the ON colour of the toggles, the GUI background image,
--- the EVADE title image in the window header and the image on the minimized button.
-Config._accentList = {
-	{ name = "Purple", color = Color3.fromRGB(150, 85, 255) },
-	{ name = "Blue", color = Color3.fromRGB(62, 130, 255) },
-	{ name = "Red", color = Color3.fromRGB(235, 58, 58) },
-	{ name = "White", color = Color3.fromRGB(255, 255, 255) },
-}
-Config._accentToggles = {}
-function Config._accentColor()
-	for _, entry in ipairs(Config._accentList) do
-		if entry.name == Config.accentName then
-			return entry.color
-		end
-	end
-	return Color3.fromRGB(255, 255, 255)
-end
-function Config._applyAccent()
-	local accent = Config._accentColor()
-	pcall(function()
-		local bg = Config._mainBgLabel
-		if bg and bg.Parent then
-			bg.ImageColor3 = accent
-		end
-	end)
-	pcall(function()
-		local bar = Config._ui and Config._ui.topBar
-		local logo = bar and bar:FindFirstChild("AdaptStyleLogo")
-		if logo then
-			logo.ImageColor3 = accent
-		end
-	end)
-	pcall(function()
-		local mini = Config._miniLogoLabel
-		if mini and mini.Parent then
-			mini.ImageColor3 = accent
-		end
-	end)
-	pcall(function()
-		for _, label in ipairs(Config._headLabels or {}) do
-			if label and label.Parent then
-				label.TextColor3 = accent
-			end
-		end
-	end)
-	pcall(function()
-		local fill = Config._stealFill
-		if fill and fill.Parent then
-			fill.BackgroundColor3 = accent
-		end
-	end)
-	for frame, recolor in pairs(Config._accentToggles) do
-		if frame.Parent then
-			pcall(recolor)
-		else
-			Config._accentToggles[frame] = nil
-		end
-	end
-end
--- ===== BACKGROUND SELECTOR: the 4 selectable GUI backgrounds =====
--- Selecting one writes Config.mainBgImageId (already saved/loaded by the config); the "GUI BACKGROUND
--- override" block and the steal bar both draw from that value.
-Config._bgSources = {
-	{ name = "Default", id = "137289168329238" },
-	{ name = "Background 2", id = "112241001012808" },
-	{ name = "Background 3", id = "122141292913955" },
-	{ name = "Background 4", id = "110715642735965" },
-}
--- sets an ImageLabel from a local file asset or an rbxassetid (rbxassetid goes through the decal-aware applier)
-function Config._bgSetImage(img, asset)
-	if not img then
-		return
-	end
-	if type(asset) == "string" and asset:match("^rbxassetid://%d+$") and Config._btnPanelApplyImage then
-		Config._btnPanelApplyImage(img, asset)
-	else
-		img.Image = asset or ""
-	end
-end
 local n, n2, n3 = 10000, 20000, 100
 local n4, n5, flag3, n6 = math.random(n, n2), 0, false, 0
 local function fn10()
@@ -1354,6 +1273,642 @@ function toggleAntiBat()
 	end
 	scheduleSaveConfig()
 	return flag4
+end
+-- ===== [ANTI BAT STANDALONE] headless engine for the ANTI BAT mobile button =====
+-- Same Anti Bat + Inf Jump logic as the standalone script, but with no GUI at all.
+if _G.__EvadeAbxStop then
+	pcall(_G.__EvadeAbxStop)
+	_G.__EvadeAbxStop = nil
+end
+Config._abxHeadless = (function()
+	local RunService = game:GetService("RunService")
+	local player = game:GetService("Players").LocalPlayer
+	local H = {}
+	local on = false
+	local connA, connB, connChar = nil, nil, nil
+	local jumpConns = {}
+	local runA, runB = false, false
+	local jumpFlag = false
+
+	local function startA()
+		if connA then
+			return
+		end
+		runA = true
+		connA = RunService.Heartbeat:Connect(function()
+			if not runA then
+				return
+			end
+			local ch = player.Character
+			if not ch then
+				return
+			end
+			local root = ch:FindFirstChild("HumanoidRootPart")
+			if not root then
+				return
+			end
+			local v = root.Velocity
+			local y = v.Y
+			root.Velocity = Vector3.new(math.random(-4000, 4000), y, math.random(-4000, 4000))
+			RunService.RenderStepped:Wait()
+			if root and root.Parent then
+				root.Velocity = v
+			end
+		end)
+	end
+
+	local function stopA()
+		runA = false
+		if connA then
+			connA:Disconnect()
+			connA = nil
+		end
+	end
+
+	local function startB()
+		if connB then
+			return
+		end
+		runB = true
+		connB = RunService.Heartbeat:Connect(function()
+			if not runB then
+				return
+			end
+			local ch = player.Character
+			if not ch then
+				return
+			end
+			local hum = ch:FindFirstChildOfClass("Humanoid")
+			local root = ch:FindFirstChild("HumanoidRootPart")
+			if not hum or not root then
+				return
+			end
+			if hum.Jump or jumpFlag then
+				local v = root.Velocity
+				if v.Y < 50 then
+					root.Velocity = Vector3.new(v.X, 50, v.Z)
+				end
+			end
+		end)
+	end
+
+	local function stopB()
+		runB = false
+		if connB then
+			connB:Disconnect()
+			connB = nil
+		end
+	end
+
+	local function onJump()
+		if runB then
+			jumpFlag = true
+			task.wait(0.1)
+			jumpFlag = false
+		end
+	end
+
+	local function connectJump(ch)
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		if hum then
+			table.insert(jumpConns, hum.Jumping:Connect(onJump))
+		end
+	end
+
+	local function hookChar(ch)
+		task.wait(0.5)
+		if not on or not ch.Parent then
+			return
+		end
+		connectJump(ch)
+	end
+
+	function H.set(value)
+		value = value == true
+		if value == on then
+			return on
+		end
+		on = value
+		if on then
+			startA()
+			startB()
+			connChar = player.CharacterAdded:Connect(hookChar)
+			connectJump(player.Character)
+		else
+			stopA()
+			stopB()
+			if connChar then
+				connChar:Disconnect()
+				connChar = nil
+			end
+			for _, c in ipairs(jumpConns) do
+				c:Disconnect()
+			end
+			table.clear(jumpConns)
+			jumpFlag = false
+		end
+		return on
+	end
+
+	function H.toggle()
+		return H.set(not on)
+	end
+
+	function H.isOn()
+		return on
+	end
+
+	_G.__EvadeAbxStop = function()
+		H.set(false)
+	end
+	return H
+end)()
+
+-- ===== [ANTI BAT STANDALONE] original Anti Bat GUI (opened from Settings > OPEN ANTI BAT) =====
+Config._abxOpenStandalone = function()
+	local existing = Config._abxStandaloneGui
+	if existing and existing.Parent then
+		return
+	end
+	-- Anti Bat GUI (evaded, no "Space" branding) - colours follow the hub theme
+	local Players = game:GetService("Players")
+	local UIS = game:GetService("UserInputService")
+	local RunService = game:GetService("RunService")
+	local TweenService = game:GetService("TweenService")
+	local player = Players.LocalPlayer
+
+	local BASE_SIZE = 0.42
+
+	local parent
+	if gethui then
+		parent = gethui()
+	else
+		local ok, core = pcall(function() return game:GetService("CoreGui") end)
+		parent = ok and core or player:WaitForChild("PlayerGui")
+	end
+
+	-- random gui name taaki exact-string detection na ho
+	local guiName = "Ui_" .. tostring(math.random(100000, 999999))
+	local old = parent:FindFirstChild(guiName)
+	if old then old:Destroy() end
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = guiName
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	if not pcall(function() gui.Parent = parent end) then
+		gui.Parent = player:WaitForChild("PlayerGui")
+	end
+
+	local rgb = Color3.fromRGB
+	local connections = {}
+
+	-- ===== theme binding: every colour comes from the hub palette and is repainted when the theme changes =====
+	local enabled = false
+	local themed = {}
+
+	local function pal(key, fallback)
+		local t = Config._theme and (Config._theme.active or Config._theme.base)
+		local v = t and t[key]
+		return typeof(v) == "Color3" and v or fallback
+	end
+
+	local function bind(obj, prop, fn)
+		table.insert(themed, { obj, prop, fn })
+		obj[prop] = fn()
+		return obj
+	end
+
+	local function repaint()
+		for _, e in ipairs(themed) do
+			if e[1].Parent then
+				pcall(function()
+					e[1][e[2]] = e[3]()
+				end)
+			end
+		end
+	end
+
+	local GREEN = rgb(110, 240, 160)
+	local function cBg() return pal("bg", rgb(30, 33, 36)) end
+	local function cTop() return pal("top", rgb(52, 40, 66)) end
+	local function cPanel() return pal("panel", rgb(75, 49, 93)) end
+	local function cBorder() return pal("border", rgb(112, 86, 134)) end
+	local function cAccent() return pal("accent", rgb(177, 123, 230)) end
+	local function cAccent2() return pal("accent2", rgb(86, 208, 242)) end
+	local function cText() return pal("text", rgb(255, 255, 255)) end
+	local function cMuted() return pal("muted", rgb(218, 196, 232)) end
+	local function cContrast() return pal("contrast", rgb(255, 255, 255)) end
+	local function cSoft() return cAccent():Lerp(cPanel(), 0.55) end
+	local function cTrackOff() return cBg() end
+	local function cTrack() return enabled and cAccent() or cTrackOff() end
+	local function cDot() return enabled and GREEN or cMuted() end
+
+	local function connect(signal, fn)
+		table.insert(connections, signal:Connect(fn))
+	end
+
+	local function corner(obj, radius)
+		local c = Instance.new("UICorner")
+		c.CornerRadius = radius and UDim.new(0, radius) or UDim.new(1, 0)
+		c.Parent = obj
+	end
+
+	local function stroke(obj, color, transparency)
+		local s = Instance.new("UIStroke")
+		s.Color = color
+		s.Thickness = 2
+		s.Transparency = transparency or 0
+		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		s.Parent = obj
+		return s
+	end
+
+	local function box(props, class)
+		local o = Instance.new(class or "Frame")
+		o.BorderSizePixel = 0
+		if o:IsA("GuiButton") then
+			o.AutoButtonColor = false
+			o.Text = ""
+		end
+		for k, v in pairs(props) do
+			if k ~= "Parent" then o[k] = v end
+		end
+		o.Parent = props.Parent
+		return o
+	end
+
+	local function label(parentObj, text, x, cy, w, size, colorFn)
+		local l = box({
+			Parent = parentObj,
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(x, cy - 30),
+			Size = UDim2.fromOffset(w, 60),
+			Font = Enum.Font.FredokaOne,
+			Text = text,
+			TextSize = size,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, "TextLabel")
+		bind(l, "TextColor3", colorFn)
+		return l
+	end
+
+	local function line(parentObj, w, h, rotation, colorFn)
+		local f = box({
+			Parent = parentObj,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(w, h),
+			Rotation = rotation,
+		})
+		bind(f, "BackgroundColor3", colorFn)
+		corner(f, 2)
+		return f
+	end
+
+	-- Main panel
+	local main = box({
+		Parent = gui,
+		Position = UDim2.fromOffset(30, 60),
+		Size = UDim2.fromOffset(660, 658),
+		Active = true,
+	})
+	bind(main, "BackgroundColor3", cBg)
+	corner(main, 46)
+	bind(stroke(main, cBorder(), 0.3), "Color", cBorder)
+
+	local uiScale = Instance.new("UIScale")
+	uiScale.Scale = BASE_SIZE
+	uiScale.Parent = main
+
+	-- Header
+	local header = box({
+		Parent = main,
+		Size = UDim2.fromOffset(660, 143),
+		Active = true,
+	})
+	bind(header, "BackgroundColor3", cTop)
+	corner(header, 46)
+
+	local logo = box({
+		Parent = header,
+		Position = UDim2.fromOffset(23, 16),
+		Size = UDim2.fromOffset(113, 113),
+	})
+	bind(logo, "BackgroundColor3", cAccent)
+	corner(logo)
+
+	bind(box({
+		Parent = logo,
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		Font = Enum.Font.FredokaOne,
+		Text = "A",
+		TextSize = 88,
+	}, "TextLabel"), "TextColor3", cContrast)
+
+	-- Title: Anti Bat
+	label(header, "Anti Bat", 165, 77, 340, 50, cText)
+
+	local close = box({
+		Parent = header,
+		Position = UDim2.fromOffset(551, 36),
+		Size = UDim2.fromOffset(72, 72),
+	}, "TextButton")
+	bind(close, "BackgroundColor3", cSoft)
+	corner(close)
+	line(close, 30, 6, 45, cText)
+	line(close, 30, 6, -45, cText)
+
+	local function row(y, h, radius)
+		local r = box({
+			Parent = main,
+			Position = UDim2.fromOffset(33, y),
+			Size = UDim2.fromOffset(592, h),
+		})
+		bind(r, "BackgroundColor3", cPanel)
+		corner(r, radius)
+		bind(stroke(r, cBorder(), 0.35), "Color", cBorder)
+		return r
+	end
+
+	local function accent(parentObj, y)
+		local bar = box({
+			Parent = parentObj,
+			Position = UDim2.fromOffset(44, y),
+			Size = UDim2.fromOffset(13, 54),
+			BackgroundColor3 = rgb(255, 255, 255),
+		})
+		corner(bar)
+		local g = Instance.new("UIGradient")
+		g.Rotation = 90
+		g.Parent = bar
+		bind(g, "Color", function() return ColorSequence.new(cAccent2(), cAccent()) end)
+	end
+
+	-- Status
+	local statusRow = row(161, 88)
+	local dot = box({
+		Parent = statusRow,
+		Position = UDim2.fromOffset(43, 32),
+		Size = UDim2.fromOffset(24, 24),
+	})
+	bind(dot, "BackgroundColor3", cDot)
+	corner(dot)
+	local statusText = label(statusRow, "INACTIVE", 93, 48, 300, 31, cMuted)
+
+	-- Toggle row
+	local toggleRow = row(264, 116, 44)
+	accent(toggleRow, 32)
+	-- Toggle label: Anti Bat
+	label(toggleRow, "Anti Bat", 75, 59, 300, 37, cText)
+
+	local track = box({
+		Parent = toggleRow,
+		Position = UDim2.fromOffset(421, 26),
+		Size = UDim2.fromOffset(127, 66),
+	}, "TextButton")
+	bind(track, "BackgroundColor3", cTrack)
+	corner(track)
+
+	local knob = box({
+		Parent = track,
+		Position = UDim2.fromOffset(4, 8),
+		Size = UDim2.fromOffset(50, 50),
+	})
+	bind(knob, "BackgroundColor3", cText)
+	corner(knob)
+
+	-- Keybind row
+	local keyRow = row(390, 94, 40)
+	accent(keyRow, 20)
+	label(keyRow, "Keybind", 75, 47, 300, 37, cText)
+
+	local keyButton = box({
+		Parent = keyRow,
+		Position = UDim2.fromOffset(486, 7),
+		Size = UDim2.fromOffset(82, 82),
+	}, "TextButton")
+	bind(keyButton, "BackgroundColor3", cBg)
+	corner(keyButton)
+	bind(stroke(keyButton, cAccent2()), "Color", cAccent2)
+
+	local keyText = box({
+		Parent = keyButton,
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(8, 22),
+		Size = UDim2.fromOffset(66, 40),
+		Font = Enum.Font.FredokaOne,
+		Text = "Five",
+		TextScaled = true,
+	}, "TextLabel")
+	bind(keyText, "TextColor3", cAccent)
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 33
+	limit.Parent = keyText
+
+	-- Scale row
+	local scaleRow = row(524, 98, 40)
+	local scaleText = label(scaleRow, "UI SCALE  1.0x", 28, 54, 360, 31, cMuted)
+
+	local function scaleButton(x, isPlus)
+		local b = box({
+			Parent = scaleRow,
+			Position = UDim2.fromOffset(x, 10),
+			Size = UDim2.fromOffset(77, 77),
+		}, "TextButton")
+		bind(b, "BackgroundColor3", cAccent)
+		corner(b, 20)
+		line(b, 18, 7, 0, cContrast)
+		if isPlus then line(b, 7, 18, 0, cContrast) end
+		return b
+	end
+
+	local minus = scaleButton(405, false)
+	local plus = scaleButton(501, true)
+
+	-- follow hub theme changes
+	task.spawn(function()
+		local last = Config._currentThemePalette
+		while gui.Parent do
+			task.wait(0.3)
+			local cur = Config._currentThemePalette
+			if cur ~= last then
+				last = cur
+				repaint()
+			end
+		end
+	end)
+
+	-- ===== Core logic (Anti Bat + Inf Jump) =====
+	local connA = nil
+	local runA  = false
+	local connB = nil
+	local runB  = false
+	local jumpFlag = false
+
+	local function startA()
+		if connA then return end
+		runA = true
+		connA = RunService.Heartbeat:Connect(function()
+			if not runA then return end
+			local ch = player.Character
+			if not ch then return end
+			local root = ch:FindFirstChild("HumanoidRootPart")
+			if not root then return end
+			local v = root.Velocity
+			local y = v.Y
+			root.Velocity = Vector3.new(math.random(-4000, 4000), y, math.random(-4000, 4000))
+			RunService.RenderStepped:Wait()
+			if root then
+				root.Velocity = v
+			end
+		end)
+	end
+
+	local function stopA()
+		runA = false
+		if connA then
+			connA:Disconnect()
+			connA = nil
+		end
+	end
+
+	local function startB()
+		if connB then return end
+		runB = true
+		connB = RunService.Heartbeat:Connect(function()
+			if not runB then return end
+			local ch = player.Character
+			if not ch then return end
+			local hum = ch:FindFirstChildOfClass("Humanoid")
+			local root = ch:FindFirstChild("HumanoidRootPart")
+			if not hum or not root then return end
+			if hum.Jump or jumpFlag then
+				local v = root.Velocity
+				if v.Y < 50 then
+					root.Velocity = Vector3.new(v.X, 50, v.Z)
+				end
+			end
+		end)
+	end
+
+	local function stopB()
+		runB = false
+		if connB then
+			connB:Disconnect()
+			connB = nil
+		end
+	end
+
+	local function onJump()
+		if runB then
+			jumpFlag = true
+			task.wait(0.1)
+			jumpFlag = false
+		end
+	end
+
+	local function hookChar(ch)
+		task.wait(0.5)
+		local hum = ch:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.Jumping:Connect(onJump)
+		end
+		if runB then
+			startB()
+		end
+	end
+
+	player.CharacterAdded:Connect(hookChar)
+	if player.Character then
+		local h = player.Character:FindFirstChildOfClass("Humanoid")
+		if h then h.Jumping:Connect(onJump) end
+	end
+	-- ============================================
+
+	-- Controls
+	local key = Enum.KeyCode.Five
+	local waitingForKey = false
+	local scale = 1.0
+
+	local function setEnabled(value)
+		enabled = value
+		statusText.Text = enabled and "ACTIVE" or "INACTIVE"
+
+		if enabled then
+			startA()
+			startB()
+		else
+			stopA()
+			stopB()
+		end
+
+		local info = TweenInfo.new(0.18)
+		TweenService:Create(knob, info, {Position = UDim2.fromOffset(enabled and 73 or 4, 8)}):Play()
+		TweenService:Create(track, info, {BackgroundColor3 = cTrack()}):Play()
+		TweenService:Create(dot, info, {BackgroundColor3 = cDot()}):Play()
+	end
+
+	local function setScale(value)
+		scale = math.clamp(math.floor(value * 10 + 0.5) / 10, 0.5, 2)
+		uiScale.Scale = BASE_SIZE * scale
+		scaleText.Text = string.format("UI SCALE  %.1fx", scale)
+	end
+
+	connect(track.Activated, function() setEnabled(not enabled) end)
+	connect(minus.Activated, function() setScale(scale - 0.1) end)
+	connect(plus.Activated, function() setScale(scale + 0.1) end)
+
+	connect(keyButton.Activated, function()
+		waitingForKey = true
+		keyText.Text = "..."
+	end)
+
+	connect(UIS.InputBegan, function(input, processed)
+		if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+		if waitingForKey then
+			waitingForKey = false
+			key = input.KeyCode
+			keyText.Text = key.Name
+		elseif not processed and input.KeyCode == key then
+			setEnabled(not enabled)
+		end
+	end)
+
+	connect(close.Activated, function()
+		stopA()
+		stopB()
+		for _, c in ipairs(connections) do c:Disconnect() end
+		gui:Destroy()
+	end)
+
+	-- Drag
+	local dragInput, dragStart, startPos
+
+	connect(header.InputBegan, function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput, dragStart, startPos = input, input.Position, main.Position
+		end
+	end)
+
+	connect(UIS.InputChanged, function(input)
+		if not dragInput then return end
+		local mouseMove = input.UserInputType == Enum.UserInputType.MouseMovement
+			and dragInput.UserInputType == Enum.UserInputType.MouseButton1
+		if mouseMove or input == dragInput then
+			local d = input.Position - dragStart
+			main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end)
+
+	connect(UIS.InputEnded, function(input)
+		if dragInput and (input == dragInput or input.UserInputType == dragInput.UserInputType) then
+			dragInput = nil
+		end
+	end)
+	Config._abxStandaloneGui = gui
 end
 Config._abFakeLinear = Vector3.new(0, 0, 0)
 Config._abFakeAngular = Vector3.new(0, 0, 0)
@@ -4156,8 +4711,9 @@ local function fn23()
 	end
 	v16 = ScreenGui
 
-	-- [REFERENCE STEAL BAR] black rounded card: percent left, FPS + PING right, wide track with the fill below.
-	-- The fill takes the accent colour (Config._accentColor). Visuals only.
+	-- [SILVER/BLACK STEAL BAR] layout: info block | divider | track + FPS/PING pills
+	-- colours: silver accents on black, white progress fill. Visuals only.
+	local GHEE = color(192, 192, 198)
 	local WHITE = color(255, 255, 255)
 	local function mk(class, parent, props)
 		local inst = new(class, parent)
@@ -4169,20 +4725,35 @@ local function fn23()
 	local function round(inst, px)
 		new("UICorner", inst).CornerRadius = udim(0, px)
 	end
+	local function stroke(inst, col, thickness, transparency)
+		local s = new("UIStroke", inst)
+		s.Color = col
+		s.Thickness = thickness
+		s.Transparency = transparency
+		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		return s
+	end
 
 	local Frame = mk("Frame", ScreenGui, {
 		Name = "StealProgressGui",
-		Size = udim22(300, 58),
-		Position = position or udim2(0.5, -150, 1, -110),
+		Size = udim22(420, 64),
+		Position = position or udim2(0.5, -210, 1, -110),
 		AnchorPoint = Vector2.zero,
-		BackgroundColor3 = color(0, 0, 0),
-		BackgroundTransparency = 0,
+		BackgroundColor3 = color(12, 12, 14),
+		BackgroundTransparency = 0.04,
 		BorderSizePixel = 0,
 		Active = true,
 		Visible = true,
 		ZIndex = 300,
 	})
-	round(Frame, 10)
+	round(Frame, 22)
+	stroke(Frame, GHEE, 1.5, 0.35)
+	local rootGradient = new("UIGradient", Frame)
+	rootGradient.Rotation = 20
+	rootGradient.Color = ColorSequence.new({
+		new2(0, color(12, 12, 14)),
+		new2(1, color(28, 28, 32)),
+	})
 
 	v15 = Frame
 	Config._stealBarRoot = Frame
@@ -4199,54 +4770,136 @@ local function fn23()
 			Config._stealBarScaleLabel.Text = string.format("%.2fx", Config.stealBarScale)
 		end
 	end
-	-- the reference style has no background picture; kept as a no-op because the main window still calls it
+	-- the screenshot style has no background picture; kept as a no-op because the main window still calls it
 	function Config._refreshStealBarBackground() end
 
-	local TextLabel = mk("TextLabel", Frame, {
-		Name = "StealPercent",
-		Size = udim22(80, 16),
-		Position = udim22(12, 6),
+	-- left block: dot + STEAL, big percent
+	local StateDot = mk("Frame", Frame, {
+		Name = "StealStateDot",
+		Size = udim22(10, 10),
+		Position = udim22(16, 12),
+		BackgroundColor3 = GHEE,
+		BorderSizePixel = 0,
+		ZIndex = 305,
+	})
+	round(StateDot, 999)
+	local StateLabel = mk("TextLabel", Frame, {
+		Name = "StealStateText",
+		Size = udim22(70, 14),
+		Position = udim22(32, 10),
 		BackgroundTransparency = 1,
-		Text = "0%",
+		Text = "STEAL",
 		TextColor3 = WHITE,
 		Font = Enum.Font.GothamBold,
-		TextSize = 12,
+		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 305,
 	})
-	local StatsLabel = mk("TextLabel", Frame, {
-		Name = "StealFpsValue",
-		Size = udim2(1, -96, 0, 16),
-		Position = udim2(0, 84, 0, 6),
+	local TextLabel = mk("TextLabel", Frame, {
+		Name = "StealPercent",
+		Size = udim22(80, 26),
+		Position = udim22(14, 28),
 		BackgroundTransparency = 1,
-		Text = "FPS 60   PING 0ms",
+		Text = "0%",
 		TextColor3 = WHITE,
-		Font = Enum.Font.GothamBold,
-		TextSize = 12,
-		TextXAlignment = Enum.TextXAlignment.Right,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 22,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 305,
+	})
+	mk("Frame", Frame, {
+		Name = "StealDivider",
+		Size = udim22(1, 44),
+		Position = udim22(100, 10),
+		BackgroundColor3 = GHEE,
+		BackgroundTransparency = 0.7,
+		BorderSizePixel = 0,
 		ZIndex = 305,
 	})
 
+	-- track with white fill, quarter ticks and an end marker
 	local Track = mk("Frame", Frame, {
 		Name = "EvadeStealTrack",
-		Size = udim2(1, -20, 0, 21),
-		Position = udim22(10, 32),
-		BackgroundColor3 = color(24, 24, 24),
+		Size = udim22(292, 22),
+		Position = udim22(114, 8),
+		BackgroundColor3 = color(12, 14, 14),
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 		ZIndex = 302,
 	})
 	round(Track, 999)
+	stroke(Track, GHEE, 1, 0.45)
 	local Fill = mk("Frame", Track, {
 		Name = "StealFill",
 		Size = udim2(0, 0, 1, 0),
-		BackgroundColor3 = Config._accentColor(),
+		BackgroundColor3 = WHITE,
 		BorderSizePixel = 0,
 		ZIndex = 303,
 	})
 	round(Fill, 999)
-	Fill:SetAttribute("EvadeKeepStyle", true)
-	Config._stealFill = Fill
+	for _, t in ipairs({ 0.25, 0.5, 0.75 }) do
+		mk("Frame", Track, {
+			Name = "StealTick",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = udim2(t, 0, 0.5, 0),
+			Size = udim22(1, 8),
+			BackgroundColor3 = GHEE,
+			BackgroundTransparency = 0.45,
+			BorderSizePixel = 0,
+			ZIndex = 304,
+		})
+	end
+	local Marker = mk("Frame", Track, {
+		Name = "StealMarker",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = udim2(0, 0, 0.5, 0),
+		Size = udim2(0, 3, 1, 0),
+		BackgroundColor3 = GHEE,
+		BorderSizePixel = 0,
+		Visible = false,
+		ZIndex = 305,
+	})
+
+	-- FPS / PING pills
+	local function pill(valueName, x, w, labelText, valueX)
+		local p = mk("Frame", Frame, {
+			Name = valueName .. "Pill",
+			Size = udim22(w, 22),
+			Position = udim22(x, 34),
+			BackgroundColor3 = color(22, 28, 27),
+			BackgroundTransparency = 0.25,
+			BorderSizePixel = 0,
+			ZIndex = 302,
+		})
+		round(p, 999)
+		stroke(p, GHEE, 1, 0.75)
+		mk("TextLabel", p, {
+			Name = "StealPillLabel",
+			Size = udim22(40, 22),
+			Position = udim22(12, 0),
+			BackgroundTransparency = 1,
+			Text = labelText,
+			TextColor3 = GHEE,
+			Font = Enum.Font.GothamBold,
+			TextSize = 10,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 305,
+		})
+		return mk("TextLabel", p, {
+			Name = valueName,
+			Size = udim22(w - valueX - 8, 22),
+			Position = udim22(valueX, 0),
+			BackgroundTransparency = 1,
+			Text = "--",
+			TextColor3 = WHITE,
+			Font = Enum.Font.GothamBold,
+			TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 305,
+		})
+	end
+	local TextLabel2 = pill("StealFpsValue", 110, 94, "FPS", 44)
+	local TextLabel3 = pill("StealPingValue", 228, 124, "PING", 52)
 
 	-- dragging
 	local dragging, dragStart, startPos = false, nil, nil
@@ -4260,12 +4913,21 @@ local function fn23()
 	table.insert(
 		tbl24,
 		DragButton.InputBegan:Connect(function(input)
+			if Config.uiLocked or Config.lockButtonsEnabled then
+				return -- UI lock: the steal bar stays where it is
+			end
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				dragging = true
 				dragStart = input.Position
 				startPos = Frame.Position
 				input.Changed:Connect(function()
 					if input.UserInputState == Enum.UserInputState.End then
+						if dragging then
+							Config._stealBarSavedPos = Config._posToSaved(Frame.Position)
+							if Config._saveUIPositions then
+								pcall(Config._saveUIPositions)
+							end
+						end
 						dragging = false
 					end
 				end)
@@ -4278,6 +4940,10 @@ local function fn23()
 			if not dragging then
 				return
 			end
+			if Config.uiLocked or Config.lockButtonsEnabled then
+				dragging = false
+				return
+			end
 			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
 				local delta = input.Position - dragStart
 				Frame.Position = udim2(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
@@ -4286,19 +4952,20 @@ local function fn23()
 	)
 
 	-- FPS / ping readout, twice a second
-	local frames, elapsed, fpsValue, pingValue = 0, 0, 60, 0
+	local frames, elapsed = 0, 0
 	table.insert(
 		tbl24,
 		RunService.RenderStepped:Connect(function(deltaTime)
 			frames += 1
 			elapsed += deltaTime
 			if elapsed >= 0.5 then
-				fpsValue = math.floor(frames / elapsed + 0.5)
+				TextLabel2.Text = tostring(math.floor(frames / elapsed + 0.5))
 				frames, elapsed = 0, 0
+				local ping = 0
 				pcall(function()
-					pingValue = math.floor(localPlayer:GetNetworkPing() * 1000 + 0.5)
+					ping = math.floor(localPlayer:GetNetworkPing() * 1000 + 0.5)
 				end)
-				StatsLabel.Text = "FPS " .. tostring(fpsValue) .. "   PING " .. tostring(pingValue) .. "ms"
+				TextLabel3.Text = tostring(ping) .. "ms"
 			end
 		end)
 	)
@@ -4327,17 +4994,28 @@ local function fn23()
 					smooth = target
 				end
 			end
+			local percent = math.floor(smooth * 100 + 0.5)
 			Fill.Size = udim2(smooth, 0, 1, 0)
-			local percentText = math.floor(smooth * 100 + 0.5) .. "%"
+			Marker.Position = udim2(smooth, 0, 0.5, 0)
+			Marker.Visible = smooth > 0.005 and smooth < 0.995
+			local percentText = percent .. "%"
 			if percentText ~= lastPercentText then
 				lastPercentText = percentText
 				TextLabel.Text = percentText
 			end
+			local active = Config.autoStealEnabled
+				and not paused
+				and (percent > 0 or target > 0 or phase == "holding" or phase == "waitingRange")
+			local stateText = active and "STEALING" or "STEAL"
+			if StateLabel.Text ~= stateText then
+				StateLabel.Text = stateText
+			end
+			StateDot.BackgroundColor3 = active and WHITE or GHEE
 		end)
 	)
 	return Frame
 end
-local n13, v17 = 7
+local n13, v17 = 1
 local tbl25 = {}
 local function fn24()
 	for i, v18 in ipairs(tbl25) do
@@ -4414,7 +5092,7 @@ local function fn25()
 			Config._currentBackgroundAsset = currentBackgroundAsset
 		end
 		if ImageLabel and ImageLabel.Parent then
-			Config._bgSetImage(ImageLabel, Config._currentBackgroundAsset or "")
+			ImageLabel.Image = Config._currentBackgroundAsset or ""
 			ImageLabel.Visible = ImageLabel.Image ~= ""
 			ImageLabel.ImageTransparency = Config._theme and Config._theme.index == 6 and 0.86 or 0.78
 		end
@@ -5778,7 +6456,7 @@ Config._buildHeadDisplay = function(discord)
 	nameLabel.Size = UDim2.new(1, 0, 0, 18)
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.Text = "discord.gg/evadeduels"
-	nameLabel.TextColor3 = Config._accentColor()
+	nameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 	nameLabel.Font = Enum.Font.GothamBlack
 	nameLabel.TextSize = 12
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Center
@@ -5791,14 +6469,62 @@ Config._buildHeadDisplay = function(discord)
 	textLabel2.Position = UDim2.fromOffset(0, 19)
 	textLabel2.BackgroundTransparency = 1
 	textLabel2.Text = "speed 0"
-	textLabel2.TextColor3 = Config._accentColor()
+	textLabel2.TextColor3 = Color3.fromRGB(255, 255, 255)
 	textLabel2.Font = Enum.Font.GothamBlack
 	textLabel2.TextSize = 11
 	textLabel2.TextXAlignment = Enum.TextXAlignment.Center
 	textLabel2.TextYAlignment = Enum.TextYAlignment.Center
 	textLabel2.ZIndex = 4
 	textLabel2:SetAttribute("EvadeKeepStyle", true)
-	Config._headLabels = { nameLabel, textLabel2 }
+	-- [SHINE] theme-coloured shine on both head texts: sweeps left, holds at the left end, sweeps back right, loops
+	do
+		local shineGradients = {}
+		for _, label in ipairs({ nameLabel, textLabel2 }) do
+			local g = Instance.new("UIGradient")
+			g.Name = "EvadeHeadShine"
+			g.Rotation = 0
+			g.Offset = Vector2.new(0.45, 0)
+			g:SetAttribute("EvadeKeepStyle", true)
+			g.Parent = label
+			shineGradients[#shineGradients + 1] = g
+		end
+		local function shineColors()
+			local active = Config._theme and Config._theme.active
+			local accent = active and active.accent
+			if typeof(accent) ~= "Color3" then
+				accent = Color3.fromRGB(255, 255, 255)
+			end
+			local lum = 0.299 * accent.R + 0.587 * accent.G + 0.114 * accent.B
+			local base = lum > 0.8 and accent:Lerp(Color3.new(0, 0, 0), 0.4) or accent
+			local shine = accent:Lerp(Color3.new(1, 1, 1), 0.85)
+			return ColorSequence.new({
+				ColorSequenceKeypoint.new(0, base),
+				ColorSequenceKeypoint.new(0.38, base),
+				ColorSequenceKeypoint.new(0.5, shine),
+				ColorSequenceKeypoint.new(0.62, base),
+				ColorSequenceKeypoint.new(1, base),
+			})
+		end
+		task.spawn(function()
+			local legTime = 1.1
+			local leg = TweenInfo.new(legTime, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+			local function sweep(x)
+				local ok, seq = pcall(shineColors)
+				for _, g in ipairs(shineGradients) do
+					if ok then
+						g.Color = seq
+					end
+					TweenService:Create(g, leg, { Offset = Vector2.new(x, 0) }):Play()
+				end
+				task.wait(legTime)
+			end
+			while screenGui.Parent do
+				sweep(-0.45)
+				task.wait(0.35)
+				sweep(0.45)
+			end
+		end)
+	end
 	tbl27.sg = screenGui
 	tbl27.frame = frame
 	tbl27.discord = nameLabel
@@ -5852,18 +6578,17 @@ Config._applyHeadDisplayScale = function(arg)
 	end
 	return Config.billboardScale
 end
--- [PATCH] every background slot now uses the same image. The list keeps 9 entries because the
--- slot number also selects the colour theme (Config._theme.apply(index)), so themes still switch.
+-- [VX7 THEME] background list copied from the VX7 script (same 9 slots, slot number = colour theme).
 local tbl28 = {
-	"https://files.catbox.moe/9lxb4l.jpg",
-	"https://files.catbox.moe/9lxb4l.jpg",
-	"https://files.catbox.moe/9lxb4l.jpg",
-	"https://files.catbox.moe/9lxb4l.jpg",
-	"https://files.catbox.moe/9lxb4l.jpg",
-	"https://files.catbox.moe/9lxb4l.jpg",
-	"https://files.catbox.moe/9lxb4l.jpg",
-	"https://files.catbox.moe/9lxb4l.jpg",
-	"https://files.catbox.moe/9lxb4l.jpg",
+	"https://files.catbox.moe/5j8ga6.jpg",
+	"https://files.catbox.moe/a3ypd8.jpg",
+	"https://files.catbox.moe/om9irg.png",
+	"https://files.catbox.moe/mw3stx.jpg",
+	"https://files.catbox.moe/dgev5r.jpg",
+	"https://files.catbox.moe/6jh0ge.jpg",
+	"https://files.catbox.moe/87erl9.png",
+	"https://files.catbox.moe/alsa0o.jpg",
+	"https://files.catbox.moe/w8kj4j.jpg",
 }
 local function fn30(arg)
 	for k, v20 in pairs(arg) do
@@ -5994,24 +6719,24 @@ Config._theme = {
 			contrast = 2102567,
 		}),
 		fn30({
-			bg = 1315863,
-			top = 1908001,
-			side = 1710622,
-			panel = 2368553,
-			hover = 3618615,
-			border = 5789784,
-			accent = 15461355,
-			accent2 = 11513775,
-			fill = 15461355,
-			fillIdle = 6909302,
-			statsBg = 1315863,
-			statsText = 16119285,
-			statsMuted = 10197915,
-			statsAccent = 15461355,
-			brand = 15461355,
-			text = 16119285,
-			muted = 10197915,
-			contrast = 1315863,
+			bg = 1511969,
+			top = 2366259,
+			side = 1972009,
+			panel = 3023168,
+			hover = 4534360,
+			border = 7228030,
+			accent = 16732067,
+			accent2 = 16752202,
+			fill = 16732067,
+			fillIdle = 10702206,
+			statsBg = 2233904,
+			statsText = 16510967,
+			statsMuted = 12884661,
+			statsAccent = 16732067,
+			brand = 16740273,
+			text = 16248309,
+			muted = 10849446,
+			contrast = 2363428,
 		}),
 		fn30({
 			bg = 657940,
@@ -6055,18 +6780,18 @@ Config._theme = {
 		})),
 	},
 	base = fn30({
-		bg = 0,
-		top = 0,
-		side = 0,
-		panel = 0,
-		hover = 1118481,
-		border = 3355443,
-		accent = 16777215,
-		accent2 = 13421772,
-		brand = 16777215,
-		text = 16777215,
-		muted = 10066329,
-		contrast = 0,
+		bg = 1315863,
+		top = 1908001,
+		side = 1710622,
+		panel = 2368553,
+		hover = 3618615,
+		border = 5789784,
+		accent = 15461355,
+		accent2 = 11513775,
+		brand = 15461355,
+		text = 16119285,
+		muted = 10197915,
+		contrast = 1315863,
 	}),
 	guiNames = {
 		EvadeModernV2 = true,
@@ -6077,37 +6802,6 @@ Config._theme = {
 		Evade_HeadDisplay = true,
 	},
 }
--- ===== FORCE PURE BLACK GUI THEME =====
-do
-	local pureBlack = fn30({
-		bg = 0,
-		top = 0,
-		side = 0,
-		panel = 0,
-		hover = 1118481,
-		border = 3355443,
-		accent = 16777215,
-		accent2 = 13421772,
-		fill = 16777215,
-		fillIdle = 5592405,
-		statsBg = 0,
-		statsText = 16777215,
-		statsMuted = 10066329,
-		statsAccent = 16777215,
-		brand = 16777215,
-		text = 16777215,
-		muted = 10066329,
-		contrast = 0,
-	})
-	if Config._theme and Config._theme.palettes then
-		for i = 1, #Config._theme.palettes do
-			Config._theme.palettes[i] = pureBlack
-		end
-		Config._theme.base = pureBlack
-		Config._theme.active = pureBlack
-	end
-end
--- ===== END PURE BLACK =====
 
 Config._fontStyleOrder = {
 	"Evade Original",
@@ -6326,11 +7020,11 @@ local function fn31()
 		smartBatTpSpeed = Config.smartBatTpSpeed or 42,
 		smartBatTpAuto = Config.smartBatTpAuto ~= false,
 		laggerFuncEnabled = Config.laggerFuncEnabled,
-		safeModeEnabled = Config.safeModeEnabled ~= false,
+		safeModeEnabled = Config.safeModeEnabled == true,
 		dropBrainrotMode = Config.dropBrainrotMode == true,
 		warningE01Enabled = Config.warningE01Enabled ~= false,
 		warningE01Scale = Config.warningE01Scale or 1,
-		amousAntiBatWarnEnabled = Config.amousAntiBatWarnEnabled == true,
+		amousAntiBatWarnEnabled = false,
 		avatarHeadlessEnabled = Config.avatarHeadlessEnabled == true,
 		avatarKorbloxEnabled = Config.avatarKorbloxEnabled == true,
 		batTpNoCollision = Config.batTpNoCollision == true,
@@ -6424,7 +7118,6 @@ local function fn33()
 		btnPanelEnabled = Config.btnPanelEnabled ~= false,
 		btnPanelImageId = Config.btnPanelImageId or "",
 		mainBgImageId = Config.mainBgImageId or "",
-		accentName = Config.accentName or "White",
 		uiLocked = Config.uiLocked or false,
 		fontStyle = Config.fontStyle or "Evade Original",
 		billboardScale = Config.billboardScale or 1,
@@ -6463,11 +7156,11 @@ local function fn33()
 		holdJumpEnabled = Config.holdJumpEnabled,
 		ragdollTimerEnabled = Config.ragdollTimerEnabled or false,
 		enemyRagdollTimerEnabled = Config.enemyRagdollTimerEnabled or false,
-		safeModeEnabled = Config.safeModeEnabled ~= false,
+		safeModeEnabled = Config.safeModeEnabled == true,
 		dropBrainrotMode = Config.dropBrainrotMode == true,
 		warningE01Enabled = Config.warningE01Enabled ~= false,
 		warningE01Scale = Config.warningE01Scale or 1,
-		amousAntiBatWarnEnabled = Config.amousAntiBatWarnEnabled == true,
+		amousAntiBatWarnEnabled = false,
 		avatarHeadlessEnabled = Config.avatarHeadlessEnabled == true,
 		avatarKorbloxEnabled = Config.avatarKorbloxEnabled == true,
 		batTpNoCollision = Config.batTpNoCollision == true,
@@ -6929,7 +7622,6 @@ local function fn39()
 		btnPanelEnabled = "boolean",
 		btnPanelImageId = "string",
 		mainBgImageId = "string",
-		accentName = "string",
 		statsBarEnabled = "boolean",
 		batTpNoCollision = "boolean",
 		batLaggerToggled = "boolean",
@@ -7129,34 +7821,7 @@ local function fn39()
 	end
 	Config.btnPanelEnabled = false
 	Config.btnPanelImageId = ""
-	if type(v23.mainBgImageId) == "string" and v23.mainBgImageId ~= "" then
-		Config.mainBgImageId = v23.mainBgImageId
-	else
-		Config.mainBgImageId = Config.mainBgImageId ~= "" and Config.mainBgImageId or "137289168329238"
-	end
-	if type(v23.accentName) == "string" then
-		for _, entry in ipairs(Config._accentList or {}) do
-			if entry.name == v23.accentName then
-				Config.accentName = entry.name
-			end
-		end
-	end
-	if Config._applyAccent then
-		pcall(Config._applyAccent)
-	end
-	if Config._refreshAccentSelector then
-		pcall(Config._refreshAccentSelector)
-	end
-	-- a (re)loaded background has to be shown: the override block only reads mainBgImageId once at startup
-	if Config._applyMainBgOverride then
-		pcall(Config._applyMainBgOverride)
-	end
-	if Config._refreshStealBarBackground then
-		pcall(Config._refreshStealBarBackground)
-	end
-	if Config._refreshBackgroundSelector then
-		pcall(Config._refreshBackgroundSelector)
-	end
+	Config.mainBgImageId = ""
 	if v23.uiLocked ~= nil then
 		Config.uiLocked = v23.uiLocked
 	end
@@ -7290,14 +7955,14 @@ local function fn39()
 		Config.batTpNoCollision = v23.batTpNoCollision
 	end
 	if v23.safeModeEnabled ~= nil then
-		Config.safeModeEnabled = false -- saved value ignored at load; Safe Mode always starts off
+		Config.safeModeEnabled = v23.safeModeEnabled == true -- [FIX] saved Safe Mode state is restored
 	end
 	if type(v23.warningE01Enabled) == "boolean" then
 		Config.warningE01Enabled = v23.warningE01Enabled
 	end
 	Config.warningE01Scale = math.clamp(tonumber(v23.warningE01Scale) or 1, 0.5, 2.5)
 	if type(v23.amousAntiBatWarnEnabled) == "boolean" then
-		Config.amousAntiBatWarnEnabled = v23.amousAntiBatWarnEnabled
+		Config.amousAntiBatWarnEnabled = false -- [REMOVED] Anti Bat Warn has no toggle any more
 	end
 	if type(v23.avatarHeadlessEnabled) == "boolean" then
 		Config.avatarHeadlessEnabled = v23.avatarHeadlessEnabled
@@ -7340,7 +8005,7 @@ local function fn39()
 		Config.keybindBoardEnabled = v23.keybindBoardEnabled
 	end
 	if v23.speedToggled ~= nil then
-		Config.speedToggled = v23.speedToggled
+		Config.speedToggled = false -- [REMOVED] Custom Carry mode
 	end
 	if v23.laggerEnabled ~= nil then
 		Config.laggerEnabled = v23.laggerEnabled
@@ -7475,7 +8140,7 @@ local function fn39()
 	end
 	tbl12.Normal = fn40(v23.speedKeyNormal)
 	tbl12.Lagger = fn40(v23.speedKeyLagger)
-	tbl12.Carry = fn40(v23.speedKeyCarry)
+	tbl12.Carry = nil -- [REMOVED] Custom Speed keybind
 	antiRagdollEnabled = v23.batLaggerSpeed and v23.batLaggerSpeed > 0 and v23.batLaggerSpeed <= 500
 	if antiRagdollEnabled then
 		approachSpeed = v23.batLaggerSpeed
@@ -7620,7 +8285,12 @@ local function fn39()
 	else
 		fn41(v23.toggleKeybinds)
 	end
-	n13 = 7
+	if v23.mainBgIndex then
+		local savedBg = tonumber(v23.mainBgIndex)
+		if savedBg and savedBg >= 1 and savedBg <= #tbl28 then
+			n13 = math.floor(savedBg)
+		end
+	end
 	for i, v24 in ipairs(tbl29) do
 		v24.Text = n13 .. "/" .. #tbl28
 	end
@@ -7941,7 +8611,6 @@ local function fn40(arg)
 		end
 		do
 			local avatarWarnMap = {
-				amousAntiBatWarnEnabled = { "_setAmousAntiBatWarn", "_syncAmousAntiBatWarnToggle" },
 				avatarHeadlessEnabled = { "_setAvatarHeadless", "_syncAvatarHeadlessToggle" },
 				avatarKorbloxEnabled = { "_setAvatarKorblox", "_syncAvatarKorbloxToggle" },
 			}
@@ -8170,7 +8839,7 @@ local function fn40(arg)
 			setEnemyRagdollTimer_(arg.enemyRagdollTimerEnabled)
 		end
 		if arg.speedToggled ~= nil then
-			Config.speedToggled = arg.speedToggled
+			Config.speedToggled = false -- [REMOVED] Custom Carry mode
 			Config.laggerEnabled = arg.laggerEnabled or false
 			if stackBtnRefs.lagger then
 				stackBtnRefs.lagger.setOn(Config.laggerEnabled)
@@ -12028,7 +12697,7 @@ tbl31 = {
 					:Create(frame, TweenInfo.new(0.2, Enum.EasingStyle.Quint), {
 						BackgroundTransparency = 0.22,
 						BackgroundColor3 = Config._theme.active and Config._theme.active.bg
-							or (Color3.fromRGB(0, 0, 0)),
+							or (Color3.fromRGB(20, 20, 23)),
 					})
 					:Play()
 			end
@@ -12124,15 +12793,15 @@ tbl31 = {
 		png, png2, v24 = nil, nil, nil
 		_mainLogoImage = nil
 		local glass = {
-			bg = Color3.fromRGB(0, 0, 0),
-			top = Color3.fromRGB(0, 0, 0),
-			side = Color3.fromRGB(0, 0, 0),
-			panel = Color3.fromRGB(0, 0, 0),
-			panelHover = Color3.fromRGB(0, 0, 0),
-			border = Color3.fromRGB(50, 50, 50),
-			accent = Color3.fromRGB(255, 255, 255),
-			accent2 = Color3.fromRGB(200, 200, 200),
-			text = Color3.fromRGB(255, 255, 255),
+			bg = Color3.fromRGB(20, 20, 23),
+			top = Color3.fromRGB(29, 29, 33),
+			side = Color3.fromRGB(26, 26, 30),
+			panel = Color3.fromRGB(36, 36, 41),
+			panelHover = Color3.fromRGB(55, 55, 55),
+			border = Color3.fromRGB(88, 88, 88),
+			accent = Color3.fromRGB(235, 235, 235),
+			accent2 = Color3.fromRGB(175, 175, 175),
+			text = Color3.fromRGB(245, 245, 245),
 			muted = Color3.fromRGB(155, 155, 155),
 			tween = TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 		}
@@ -12192,7 +12861,7 @@ tbl31 = {
 										Color3.fromRGB(255, 239, 244),
 										Color3.fromRGB(255, 79, 163),
 										Color3.fromRGB(150, 63, 180),
-										Color3.fromRGB(180, 100, 255),
+										Color3.fromRGB(255, 179, 71),
 									}
 									else if arg2 == 8
 										then {
@@ -12290,9 +12959,7 @@ tbl31 = {
 			if arg.Name:sub(1, 13) == "EvadeHubTitle" then
 				return
 			end
-			if arg:GetAttribute("EvadeKeepStyle") then
-				return
-			end
+			-- [VX7 THEME] EvadeKeepStyle objects are themed again (the pure black lock is removed)
 			-- [GHEE] steal bar and Anti Bat popup keep their fixed look
 			if
 				arg.Name == "StealProgressGui"
@@ -12305,7 +12972,7 @@ tbl31 = {
 			-- [PATCH] tab buttons stay plain white; theme tweens must not touch them
 			if arg:IsA("TextButton") and arg.Name:sub(1, 4) == "Tab_" then
 				pcall(function()
-					arg.TextColor3 = Color3.fromRGB(255, 255, 255)
+					arg.TextColor3 = arg2.text
 					arg.TextTransparency = 0
 				end)
 				return
@@ -12371,7 +13038,7 @@ tbl31 = {
 				end
 			elseif arg:IsA("Frame") then
 				if arg == statsBarRoot then
-					fn70(arg, { BackgroundColor3 = Color3.fromRGB(0, 0, 0) })
+					fn70(arg, { BackgroundColor3 = arg2.statsBg or arg2.panel })
 					elseif arg.Name == "StealBarImageShade" then
 						fn70(arg, { BackgroundColor3 = arg2.bg })
 					elseif arg.Name == "EvadeStealTrack" then
@@ -12379,7 +13046,7 @@ tbl31 = {
 					elseif arg.Name == "StealDivider" then
 						fn70(arg, { BackgroundColor3 = arg2.statsAccent or arg2.accent2 })
 					elseif arg.Name == "StealFill" then
-						fn70(arg, { BackgroundColor3 = Color3.fromRGB(255, 255, 255) })
+						fn70(arg, { BackgroundColor3 = arg2.accent })
 					elseif arg.Name == "StealGloss" then
 						fn70(arg, { BackgroundColor3 = Color3.new(1, 1, 1) })
 					end
@@ -12387,10 +13054,10 @@ tbl31 = {
 				return
 			end
 			if arg.Name == "MinimizedFrame" then
-				fn70(arg, { BackgroundColor3 = arg2.panel })
+				fn70(arg, { BackgroundColor3 = arg2.top:Lerp(Color3.fromRGB(5, 6, 8), 0.3) })
 				return
 			elseif arg.Name == "MinimizedBrand" then
-				fn70(arg, { TextColor3 = arg2.text, TextStrokeColor3 = arg2.bg })
+				fn70(arg, { TextColor3 = arg2.brand or arg2.text, TextStrokeColor3 = arg2.bg })
 				return
 			elseif arg.Name == "MinimizedSub" then
 				fn70(arg, { TextColor3 = arg2.muted })
@@ -12574,6 +13241,20 @@ tbl31 = {
 			glass.text = base.text
 			glass.muted = base.muted
 			Config._glass = glass
+			if Config._ui then
+				-- [VX7 THEME] the sidebar/card colours of the custom layout follow the VX7 palette
+				Config._ui.cWindow = base.bg
+				Config._ui.cSide = base.side
+				Config._ui.cBody = base.bg
+				Config._ui.cCard = base.panel
+				Config._ui.cCardOn = base.hover
+				Config._ui.cField = base.panel
+				Config._ui.cDark = base.bg
+				Config._ui.cTrack = base.panel
+				Config._ui.cLine = base.border
+				Config._ui.cWhite = base.text
+				Config._ui.cMuted = base.muted
+			end
 			tbl14.bg = base.bg
 			tbl14.card = base.panel
 			tbl14.cardBorder = base.border
@@ -12711,39 +13392,47 @@ tbl31 = {
 		-- UI sounds removed: kept as a no-op so nothing else breaks
 		function Config._playUiSound() end
 		function mkSwitch(arg, enabled, arg2)
-			-- checkbox style toggle: rounded box, white when on
-			local OFF_COLOR, ON_COLOR = Color3.fromRGB(24, 24, 30), Config._accentColor()
+			-- [TOGGLE STYLE] pill switch shape from the earlier Evade build (44x22 track, 16x16 knob);
+			-- colours follow the active VX7 theme exactly like the VX7 switch did.
+			local trackTween = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			local knobTween = TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			local function trackColor(on)
+				return on and glass.accent or (glass.bg:Lerp(glass.panel, 0.58))
+			end
+			local function knobColor(on)
+				return on and (Config._theme.active and Config._theme.active.contrast or glass.bg)
+					or (glass.muted:Lerp(glass.text, 0.32))
+			end
 			local frame2 = Instance.new("Frame", arg)
 			frame2.Name = "ModernToggle"
 			frame2.Size = UDim2.new(0, 46, 0, 24)
 			frame2.BackgroundTransparency = 1
 			frame2.BorderSizePixel = 0
-			frame2:SetAttribute("EvadeKeepStyle", true)
 			local box = Instance.new("Frame", frame2)
-			box.Name = "ToggleBox"
-			box.Size = UDim2.new(0, 22, 0, 22)
-			box.Position = UDim2.new(1, -23, 0.5, -11)
-			box.BackgroundColor3 = enabled and ON_COLOR or OFF_COLOR
+			box.Name = "ToggleTrack"
+			box.Size = UDim2.fromOffset(44, 22)
+			box.Position = UDim2.new(1, -45, 0.5, -11)
+			box.BackgroundColor3 = trackColor(enabled)
 			box.BackgroundTransparency = 0
 			box.BorderSizePixel = 0
-			box:SetAttribute("EvadeKeepStyle", true)
-			mkCorner(box, 6)
-			local boxStroke = Instance.new("UIStroke", box)
-			boxStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			boxStroke.Thickness = 1.2
-			boxStroke.Color = enabled and ON_COLOR or Color3.fromRGB(110, 110, 122)
-			boxStroke.Transparency = enabled and 0 or 0.25
-			boxStroke:SetAttribute("EvadeKeepStyle", true)
+			mkCorner(box, 8)
+			local knob = Instance.new("Frame", box)
+			knob.Name = "ToggleKnob"
+			knob.Size = UDim2.fromOffset(16, 16)
+			knob.Position = enabled and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
+			knob.BackgroundColor3 = knobColor(enabled)
+			knob.BorderSizePixel = 0
+			mkCorner(knob, 8)
 			local hit = Instance.new("TextButton", frame2)
 			hit.Size = UDim2.new(1, 0, 1, 0)
 			hit.BackgroundTransparency = 1
 			hit.Text = ""
 			hit.ZIndex = 10
 			local function fn72(enabled2)
-				TweenService:Create(box, glass.tween, { BackgroundColor3 = enabled2 and ON_COLOR or OFF_COLOR }):Play()
-				TweenService:Create(boxStroke, glass.tween, {
-					Color = enabled2 and ON_COLOR or Color3.fromRGB(110, 110, 122),
-					Transparency = enabled2 and 0 or 0.25,
+				TweenService:Create(box, trackTween, { BackgroundColor3 = trackColor(enabled2) }):Play()
+				TweenService:Create(knob, knobTween, {
+					Position = enabled2 and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8),
+					BackgroundColor3 = knobColor(enabled2),
 				}):Play()
 			end
 			hit.MouseButton1Click:Connect(function()
@@ -12753,13 +13442,6 @@ tbl31 = {
 				arg2(flag6)
 			end)
 			frame2:SetAttribute("state", enabled)
-			Config._accentToggles[frame2] = function()
-				ON_COLOR = Config._accentColor()
-				if frame2:GetAttribute("state") then
-					box.BackgroundColor3 = ON_COLOR
-					boxStroke.Color = ON_COLOR
-				end
-			end
 			return frame2, fn72
 		end
 		function mkGradientStroke(arg, thickness)
@@ -12822,17 +13504,17 @@ tbl31 = {
 			logoImage = "", -- optional "rbxassetid://<id>"; empty = drawn sparkle logo
 			sliderMin = 1,
 			sliderMax = 200,
-			cWindow = Color3.fromRGB(0, 0, 0),
-			cSide = Color3.fromRGB(0, 0, 0),
-			cBody = Color3.fromRGB(0, 0, 0),
-			cCard = Color3.fromRGB(0, 0, 0),
-			cCardOn = Color3.fromRGB(0, 0, 0),
-			cField = Color3.fromRGB(0, 0, 0),
-			cDark = Color3.fromRGB(0, 0, 0),
-			cTrack = Color3.fromRGB(0, 0, 0),
-			cLine = Color3.fromRGB(0, 0, 0),
-			cWhite = Color3.fromRGB(255, 255, 255),
-			cMuted = Color3.fromRGB(160, 160, 160),
+			cWindow = Color3.fromRGB(20, 20, 23),
+			cSide = Color3.fromRGB(26, 26, 30),
+			cBody = Color3.fromRGB(20, 20, 23),
+			cCard = Color3.fromRGB(36, 36, 41),
+			cCardOn = Color3.fromRGB(55, 55, 55),
+			cField = Color3.fromRGB(36, 36, 41),
+			cDark = Color3.fromRGB(20, 20, 23),
+			cTrack = Color3.fromRGB(36, 36, 41),
+			cLine = Color3.fromRGB(88, 88, 88),
+			cWhite = Color3.fromRGB(245, 245, 245),
+			cMuted = Color3.fromRGB(155, 155, 155),
 			kinds = { Main = "home", Other = "combat", Visuals = "visual", Keys = "keys", Config = "config" },
 		}
 		function Config._ui.mk(class, parent, props)
@@ -13031,6 +13713,150 @@ tbl31 = {
 			end
 			return out
 		end
+		-- Top bar: ED box, EVADE DUELS, UI scale and auto steal radius.
+		-- Names start with "EvadeHubTitle" so the theme recolor leaves them alone; paint() colours them.
+		function Config._ui.buildDuelsHeader(bar)
+			local U = Config._ui
+			local white, black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+			local function make(class, parent, x, y, w, h, z, props)
+				props = props or {}
+				props.Name = props.Name or "EvadeHubTitlePart"
+				props.Position = UDim2.fromOffset(x, y)
+				props.Size = UDim2.fromOffset(w, h)
+				props.ZIndex = z
+				if class == "TextLabel" or class == "TextButton" or class == "TextBox" then
+					props.Font = props.Font or Enum.Font.GothamBlack
+					props.TextColor3 = white
+					props.TextSize = props.TextSize or 14
+				end
+				if class == "TextButton" then
+					props.AutoButtonColor = false
+				end
+				return U.mk(class, parent, props)
+			end
+			local function round(obj, r)
+				U.mk("UICorner", obj, { Name = "EvadeHubTitleCorner", CornerRadius = UDim.new(0, r) })
+				return obj
+			end
+			local function outline(obj)
+				return U.mk("UIStroke", obj, {
+					Name = "EvadeHubTitleStroke",
+					ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+					Thickness = 1,
+				})
+			end
+			local function gradient(obj, rotation)
+				return U.mk("UIGradient", obj, { Name = "EvadeHubTitleShade", Rotation = rotation })
+			end
+
+			local back = make("Frame", bar, 0, 0, 0, 0, 11, { Name = "EvadeHubTitleBack" })
+			back.Size = UDim2.new(1, 0, 1, 0)
+			back.BackgroundTransparency = 0
+			round(back, 18)
+			-- the rounded bottom corners left notches at both sides: cover them so the block runs edge to edge
+			local backFill = make("Frame", bar, 0, 0, 0, 0, 11, { Name = "EvadeHubTitleBackFill" })
+			backFill.AnchorPoint = Vector2.new(0, 1)
+			backFill.Position = UDim2.new(0, 0, 1, 0)
+			backFill.Size = UDim2.new(1, 0, 0, 24)
+			backFill.BackgroundTransparency = 0
+			local line = make("Frame", bar, 0, 0, 0, 0, 12)
+			line.Position = UDim2.new(0, 0, 1, -2)
+			line.Size = UDim2.new(1, 0, 0, 2)
+
+			-- ED box
+			local box = round(make("Frame", bar, 10, 20, 38, 38, 12), 11)
+			box.BackgroundColor3 = white
+			local boxGradient = gradient(box, 45)
+			make("TextLabel", box, 0, 0, 38, 38, 13, { Text = "ED", TextSize = 15, TextStrokeTransparency = 0.4 })
+
+			local title = make("TextLabel", bar, 53, 29, 100, 20, 12, {
+				Text = "EVADE DUELS",
+				TextSize = 13,
+				TextScaled = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			})
+			local titleGradient = gradient(title, 0)
+
+			-- UI scale
+			local pill = round(make("Frame", bar, 158, 25, 80, 28, 12), 14)
+			local pillStroke = outline(pill)
+			local scaleDown = make("TextButton", pill, 0, 0, 22, 28, 13, { Text = "-", BackgroundTransparency = 1 })
+			local percent = make("TextLabel", pill, 22, 0, 36, 28, 13, {
+				Text = math.floor(Config.uiScale * 100 + 0.5) .. "%",
+				TextSize = 11,
+			})
+			local scaleUp = make("TextButton", pill, 58, 0, 22, 28, 13, { Text = "+", BackgroundTransparency = 1 })
+			Config._uiScaleLabels[percent] = true
+			scaleDown.Activated:Connect(function()
+				Config._applyMainUIScale(Config.uiScale - 0.05, true)
+			end)
+			scaleUp.Activated:Connect(function()
+				Config._applyMainUIScale(Config.uiScale + 0.05, true)
+			end)
+
+			-- Auto steal radius
+			make("TextLabel", bar, 242, 18, 90, 14, 12, { Text = "Radius", TextSize = 10 })
+			local value = round(make("TextBox", bar, 242, 36, 40, 24, 12, {
+				Text = tostring(tbl17.StealRadius),
+				TextSize = 12,
+				ClearTextOnFocus = false,
+				BackgroundTransparency = 0,
+			}), 8)
+			local minus = round(make("TextButton", bar, 285, 36, 22, 24, 12, { Text = "-" }), 11)
+			local plus = round(make("TextButton", bar, 310, 36, 22, 24, 12, { Text = "+" }), 11)
+			local function setRadius(n)
+				if n then
+					tbl17.StealRadius = math.clamp(math.floor(n), 5, 300)
+					fn34()
+				end
+				value.Text = tostring(tbl17.StealRadius)
+			end
+			minus.Activated:Connect(function()
+				setRadius(tbl17.StealRadius - 1)
+			end)
+			plus.Activated:Connect(function()
+				setRadius(tbl17.StealRadius + 1)
+			end)
+			value.FocusLost:Connect(function()
+				setRadius(tonumber(value.Text))
+			end)
+
+			-- follow the script's theme colours
+			local function lift(c)
+				local light = c.R * 0.3 + c.G * 0.6 + c.B * 0.1
+				return light < 0.45 and c:Lerp(white, 0.4) or c
+			end
+			local function paint()
+				local theme = Config._theme.active or Config._theme.base
+				local c1 = theme and theme.accent or Color3.fromRGB(150, 90, 255)
+				local c2 = theme and theme.accent2 or c1
+				local dark = (theme and theme.bg or black):Lerp(black, 0.7)
+				back.BackgroundColor3 = dark
+				backFill.BackgroundColor3 = dark
+				local topCap = Config._ui.topCap
+				if topCap and topCap.Parent then
+					topCap.BackgroundColor3 = dark
+				end
+				line.BackgroundColor3 = c1
+				boxGradient.Color = ColorSequence.new(c1:Lerp(black, 0.15), c2:Lerp(black, 0.15))
+				titleGradient.Color = ColorSequence.new(lift(c1), lift(c2))
+				pill.BackgroundColor3 = dark:Lerp(c1, 0.25)
+				pillStroke.Color = c1
+				value.BackgroundColor3 = dark:Lerp(c1, 0.25)
+				minus.BackgroundColor3 = dark:Lerp(c1, 0.35)
+				plus.BackgroundColor3 = c1:Lerp(black, 0.35)
+			end
+			paint()
+			task.spawn(function()
+				while bar.Parent do
+					task.wait(0.3)
+					paint()
+					if not value:IsFocused() then
+						value.Text = tostring(tbl17.StealRadius)
+					end
+				end
+			end)
+		end
 		-- Header strip (right of the sidebar): current tab icon + tab title.
 		function Config._ui.setHeader(name, labels)
 			local U = Config._ui
@@ -13046,16 +13872,8 @@ tbl31 = {
 			if old then
 				old:Destroy()
 			end
-			if not bar:FindFirstChild("AdaptStyleLogo") then
-				U.mk("ImageLabel", bar, {
-					Name = "AdaptStyleLogo",
-					Image = U.logoAsset,
-					ImageColor3 = Config._accentColor(),
-					ScaleType = Enum.ScaleType.Fit,
-					Size = UDim2.new(1, -64, 0, 72),
-					Position = UDim2.new(0, 32, 0, 4),
-					ZIndex = 31,
-				})
+			if not bar:FindFirstChild("EvadeHubTitleBack") then
+				U.buildDuelsHeader(bar)
 			end
 		end
 		function Config._ui.mkDash(btn)
@@ -13099,8 +13917,7 @@ tbl31 = {
 		frame.Size = UDim2.new(0, Config._ui.W, 0, Config._ui.H)
 		frame.Position = fn3(tbl2.main, UDim2.new(0.5, -Config._ui.W / 2, 0.5, -Config._ui.H / 2), Config._ui.W, Config._ui.H)
 		frame.BackgroundColor3 = Config._ui.cWindow
-		frame.BackgroundTransparency = 0.92
-		frame:SetAttribute("EvadeKeepStyle", true)
+		frame.BackgroundTransparency = 0.16
 		frame.BorderSizePixel = 0
 		frame.Active = true
 		frame.ClipsDescendants = false
@@ -13320,6 +14137,17 @@ tbl31 = {
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		uiGradient2.Parent.Parent = nil
+		-- [TOP FILL] square black cap under the rounded clip: the window's rounded top corners no longer
+		-- let the game (or a pale outline) show through above the header block
+		uiGradient2 = Instance.new("Frame", frame)
+		uiGradient2.Name = "EvadeHubTitleTopCap"
+		uiGradient2.Size = UDim2.new(1, 0, 0, 30)
+		uiGradient2.Position = UDim2.new(0, 0, 0, 0)
+		uiGradient2.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+		uiGradient2.BackgroundTransparency = 0
+		uiGradient2.BorderSizePixel = 0
+		uiGradient2.ZIndex = 0
+		Config._ui.topCap = uiGradient2
 		uiGradient2 = Instance.new("Frame", character)
 		uiGradient2.Size = UDim2.new(1, -Config._ui.SBW, 0, 1)
 		uiGradient2.Position = UDim2.new(0, Config._ui.SBW, 0, Config._ui.HDR)
@@ -13483,8 +14311,8 @@ tbl31 = {
 		end)
 		uiGradient2.Parent = nil
 		local textButton2 = Instance.new("TextButton", uiGradient)
-		textButton2.Size = UDim2.new(0, 28, 0, 28)
-		textButton2.Position = UDim2.new(1, -40, 0, 8)
+		textButton2.Size = UDim2.new(0, 28, 0, 18)
+		textButton2.Position = UDim2.new(1, -34, 0, 2)
 		textButton2.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 		textButton2.BackgroundTransparency = 1
 		textButton2.Text = ""
@@ -13532,13 +14360,12 @@ tbl31 = {
 		frame4:SetAttribute("EvadeKeepStyle", true) -- fixed black, theme must not recolor it
 		mkCorner(frame4, 21)
 		Config._miniMk("UIScale", frame4, { Name = "EvadeMinimizedScale", Scale = 1 })
-		Config._miniLogoLabel = Config._miniMk("ImageLabel", frame4, {
+		Config._miniMk("ImageLabel", frame4, {
 			Name = "MinimizedLogoImage",
 			Size = UDim2.new(1, -26, 1, -10),
 			Position = UDim2.new(0, 13, 0, 5),
 			BackgroundTransparency = 1,
 			Image = Config._miniLogoImage,
-			ImageColor3 = Config._accentColor(),
 			ScaleType = Enum.ScaleType.Fit,
 			ZIndex = 22,
 		})
@@ -13812,7 +14639,7 @@ tbl31 = {
 		frame2.Size = UDim2.new(1, 0, 0, Config._ui.NAVH)
 		frame2.Position = UDim2.new(0, 0, 1, -Config._ui.NAVH)
 		frame2.BackgroundColor3 = Config._ui.cSide
-		frame2.BackgroundTransparency = 0.35
+		frame2.BackgroundTransparency = 0.2 -- [BG FIX] uncalibrated: lets the background image show behind the tabs
 		frame2.BorderSizePixel = 0
 		frame2.ZIndex = 10
 		frame2.ClipsDescendants = true
@@ -13859,9 +14686,7 @@ tbl31 = {
 			unified.Size = UDim2.new(1, -(Config._ui.SBW + 16), 1, -(Config._ui.HDR + Config._ui.NAVH + 14))
 			unified.Position = UDim2.new(0, Config._ui.SBW + 8, 0, Config._ui.HDR + 4)
 			unified.BackgroundColor3 = Config._ui.cBody
-			unified.BackgroundTransparency = 1
-			unified:SetAttribute("EvadeKeepStyle", true)
-			unified:SetAttribute("EvadeBodyClear", true)
+			unified.BackgroundTransparency = 0.4 -- [BG FIX] uncalibrated: tint over the background image
 			unified.BorderSizePixel = 0
 			unified.ZIndex = 0
 			unified.ClipsDescendants = true
@@ -14339,40 +15164,29 @@ tbl31 = {
 			fn75()
 			return n18
 		end
+		-- [ROW BG] same card as the toggle rows (panel colour, 0.4, radius 10); follows the theme
+		function Config._addRowBg(row, y, h)
+			local bg = Instance.new("Frame")
+			bg.Name = "OptionRowBg"
+			bg.Size = h and UDim2.new(1, 0, 0, h) or UDim2.new(1, 0, 1, 0)
+			bg.Position = UDim2.new(0, 0, 0, y or 0)
+			bg.BackgroundColor3 = glass.panel
+			bg.BackgroundTransparency = 0.4
+			bg.BorderSizePixel = 0
+			bg.ZIndex = 1
+			mkCorner(bg, 10)
+			bg.Parent = row
+			return bg
+		end
 		function Config._makeSettingsRow(arg)
 			local frame6 = Instance.new("Frame", arg or v43)
-			frame6.Name = "EvadeSettingsRow"
-			frame6.Size = UDim2.new(1, -4, 0, 34)
+			frame6.Size = UDim2.new(1, 0, 0, 40)
 			frame6.BorderSizePixel = 0
 			frame6.LayoutOrder = LO()
 			frame6.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-			frame6.BackgroundTransparency = 0.3
-			frame6.ZIndex = 10
+			frame6.BackgroundTransparency = 1
 			frame6:SetAttribute("EvadeKeepStyle", true)
-			frame6:SetAttribute("EvadeAdaptRow", true)
-			mkCorner(frame6, 6)
-			local rowStroke = Instance.new("UIStroke", frame6)
-			rowStroke.Name = "EvadeAdaptRowStroke"
-			rowStroke.Color = Color3.fromRGB(255, 240, 255)
-			rowStroke.Thickness = 1.25
-			rowStroke.Transparency = 0.55
-			rowStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			rowStroke:SetAttribute("EvadeKeepStyle", true)
-			local grad = Instance.new("UIGradient", rowStroke)
-			grad.Rotation = 135
-			grad.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(200, 200, 210)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
-			})
-			frame6.MouseEnter:Connect(function()
-				TweenService:Create(frame6, TweenInfo.new(0.1), { BackgroundTransparency = 0.2 }):Play()
-				TweenService:Create(rowStroke, TweenInfo.new(0.1), { Transparency = 0.35 }):Play()
-			end)
-			frame6.MouseLeave:Connect(function()
-				TweenService:Create(frame6, TweenInfo.new(0.4), { BackgroundTransparency = 0.3 }):Play()
-				TweenService:Create(rowStroke, TweenInfo.new(0.4), { Transparency = 0.55 }):Play()
-			end)
+			Config._addRowBg(frame6)
 			return frame6
 		end
 		function makeGap(arg)
@@ -14458,12 +15272,12 @@ tbl31 = {
 			-- group outline removed
 			uiListLayout = Instance.new("UIListLayout", frame6)
 			uiListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-			uiListLayout.Padding = UDim.new(0, 4)
+			uiListLayout.Padding = UDim.new(0, 0)
 			uiListLayout = Instance.new("UIPadding", frame6)
 			uiListLayout.PaddingTop = UDim.new(0, 7)
 			uiListLayout.PaddingBottom = UDim.new(0, 8)
-			uiListLayout.PaddingLeft = UDim.new(0, 2)
-			uiListLayout.PaddingRight = UDim.new(0, 2)
+			uiListLayout.PaddingLeft = UDim.new(0, 0)
+			uiListLayout.PaddingRight = UDim.new(0, 0)
 			local tbl49 = {}
 			for i, child in ipairs(arg:GetChildren()) do
 				if child ~= frame6 and (child:IsA("Frame")) then
@@ -14486,8 +15300,8 @@ tbl31 = {
 				for i = 1, #tbl49, 1 do
 					tbl49[i].Parent = frame6
 					if i > 1 then
-						tbl49[i].Size = UDim2.new(1, -4, 0, tbl49[i].Size.Y.Offset)
-						-- keep Adapt-style row transparency (do not force more transparent)
+						tbl49[i].Size = UDim2.new(1, 0, 0, tbl49[i].Size.Y.Offset)
+						tbl49[i].BackgroundTransparency = math.max(tbl49[i].BackgroundTransparency, 0.52)
 					end
 				end
 				tbl49[1].LayoutOrder = -200
@@ -14566,37 +15380,14 @@ tbl31 = {
 			local U = Config._ui
 			local frame6 = Instance.new("Frame", v43)
 			frame6.Name = "SpeedCard"
-			frame6.Size = UDim2.new(1, -4, 0, 92)
+			frame6.Size = UDim2.new(1, 0, 0, 92)
 			frame6.BorderSizePixel = 0
 			frame6.LayoutOrder = LO()
 			frame6.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-			frame6.BackgroundTransparency = 0.3
-			frame6.ZIndex = 10
+			frame6.BackgroundTransparency = 1
 			frame6:SetAttribute("EvadeKeepStyle", true)
-			frame6:SetAttribute("EvadeAdaptRow", true)
-			mkCorner(frame6, 6)
-			local rowStroke = Instance.new("UIStroke", frame6)
-			rowStroke.Name = "EvadeAdaptRowStroke"
-			rowStroke.Color = Color3.fromRGB(255, 240, 255)
-			rowStroke.Thickness = 1.25
-			rowStroke.Transparency = 0.55
-			rowStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			rowStroke:SetAttribute("EvadeKeepStyle", true)
-			local grad = Instance.new("UIGradient", rowStroke)
-			grad.Rotation = 135
-			grad.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(200, 200, 210)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
-			})
-			frame6.MouseEnter:Connect(function()
-				TweenService:Create(frame6, TweenInfo.new(0.1), { BackgroundTransparency = 0.2 }):Play()
-				TweenService:Create(rowStroke, TweenInfo.new(0.1), { Transparency = 0.35 }):Play()
-			end)
-			frame6.MouseLeave:Connect(function()
-				TweenService:Create(frame6, TweenInfo.new(0.4), { BackgroundTransparency = 0.3 }):Play()
-				TweenService:Create(rowStroke, TweenInfo.new(0.4), { Transparency = 0.55 }):Play()
-			end)
+			Config._addRowBg(frame6, 0, 43)
+			Config._addRowBg(frame6, 45, 43)
 			-- clicking empty card area still selects this speed mode, like the old full-row button
 			local cardBtn = Instance.new("TextButton", frame6)
 			cardBtn.Name = "ModeSelect"
@@ -14993,37 +15784,13 @@ tbl31 = {
 		function makeInputRow(text, arg, arg2)
 			local frame6 = Instance.new("Frame", v43)
 			frame6.Name = "ModernInputRow"
-			frame6.Size = UDim2.new(1, -4, 0, 34)
+			frame6.Size = UDim2.new(1, 0, 0, 44)
 			frame6.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-			frame6.BackgroundTransparency = 0.3
+			frame6.BackgroundTransparency = 1
 			frame6.BorderSizePixel = 0
 			frame6.LayoutOrder = LO()
-			frame6.ZIndex = 10
 			frame6:SetAttribute("EvadeKeepStyle", true)
-			frame6:SetAttribute("EvadeAdaptRow", true)
-			mkCorner(frame6, 6)
-			local rowStroke = Instance.new("UIStroke", frame6)
-			rowStroke.Name = "EvadeAdaptRowStroke"
-			rowStroke.Color = Color3.fromRGB(255, 240, 255)
-			rowStroke.Thickness = 1.25
-			rowStroke.Transparency = 0.55
-			rowStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			rowStroke:SetAttribute("EvadeKeepStyle", true)
-			local grad = Instance.new("UIGradient", rowStroke)
-			grad.Rotation = 135
-			grad.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(200, 200, 210)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
-			})
-			frame6.MouseEnter:Connect(function()
-				TweenService:Create(frame6, TweenInfo.new(0.1), { BackgroundTransparency = 0.2 }):Play()
-				TweenService:Create(rowStroke, TweenInfo.new(0.1), { Transparency = 0.35 }):Play()
-			end)
-			frame6.MouseLeave:Connect(function()
-				TweenService:Create(frame6, TweenInfo.new(0.4), { BackgroundTransparency = 0.3 }):Play()
-				TweenService:Create(rowStroke, TweenInfo.new(0.4), { Transparency = 0.55 }):Play()
-			end)
+			Config._addRowBg(frame6, 1, 42)
 			local v44 = nil
 			local textLabel2 = Instance.new("TextLabel", frame6)
 			textLabel2.Size = UDim2.new(1, -100, 1, 0)
@@ -15196,38 +15963,11 @@ tbl31 = {
 		end
 		function makeKeybindRow(text, arg, arg2, arg3)
 			local frame6 = Instance.new("Frame", v43)
-			frame6.Name = "EvadeKeybindRow"
-			frame6.Size = UDim2.new(1, -4, 0, 34)
-			frame6.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-			frame6.BackgroundTransparency = 0.3
+			frame6.Size = UDim2.new(1, 0, 0, 44)
+			frame6.BackgroundTransparency = 1
 			frame6.BorderSizePixel = 0
 			frame6.LayoutOrder = LO()
-			frame6.ZIndex = 10
-			frame6:SetAttribute("EvadeKeepStyle", true)
-			frame6:SetAttribute("EvadeAdaptRow", true)
-			mkCorner(frame6, 6)
-			local rowStroke = Instance.new("UIStroke", frame6)
-			rowStroke.Name = "EvadeAdaptRowStroke"
-			rowStroke.Color = Color3.fromRGB(255, 240, 255)
-			rowStroke.Thickness = 1.25
-			rowStroke.Transparency = 0.55
-			rowStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			rowStroke:SetAttribute("EvadeKeepStyle", true)
-			local grad = Instance.new("UIGradient", rowStroke)
-			grad.Rotation = 135
-			grad.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(200, 200, 210)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
-			})
-			frame6.MouseEnter:Connect(function()
-				TweenService:Create(frame6, TweenInfo.new(0.1), { BackgroundTransparency = 0.2 }):Play()
-				TweenService:Create(rowStroke, TweenInfo.new(0.1), { Transparency = 0.35 }):Play()
-			end)
-			frame6.MouseLeave:Connect(function()
-				TweenService:Create(frame6, TweenInfo.new(0.4), { BackgroundTransparency = 0.3 }):Play()
-				TweenService:Create(rowStroke, TweenInfo.new(0.4), { Transparency = 0.55 }):Play()
-			end)
+			Config._addRowBg(frame6, 1, 42)
 			local textLabel2 = Instance.new("TextLabel", frame6)
 			textLabel2.Size = UDim2.new(1, -104, 1, 0)
 			textLabel2.Position = UDim2.new(0, 14, 0, 0)
@@ -15481,125 +16221,246 @@ tbl31 = {
 			end
 			return textButton3
 		end
-		-- [PATCH dropdown] choice control drawn as a dropdown: closed = "V1 v" pill, open = options listed vertically.
+		-- [PATCH choice card] every Mode / Version option is a collapsible card: closed = grip bar + chevron + title
+		-- (no "+" button), open = a sub card with the option name and a segmented control (LOW / MID / HIGH style).
 		-- Same contract as before: returns set(index, silent); a pick calls arg4(optionName, index).
 		function makeChoiceControl(arg, arg2, arg3, arg4)
-			local U = Config._ui
-			local title, extra = nil, false
-			for i, child in ipairs(arg:GetChildren()) do
+			local title, descs, extra = nil, {}, false
+			for _, child in ipairs(arg:GetChildren()) do
 				if child:IsA("GuiObject") then
-					if not title and child:IsA("TextLabel") then
-						title = child
+					if child:IsA("TextLabel") then
+						if not title then
+							title = child
+						else
+							table.insert(descs, child)
+						end
 					else
 						extra = true
 					end
 				end
 			end
-			local pill = Instance.new("TextButton", arg)
-			pill.Name = "ChoiceDropdown"
-			pill:SetAttribute("EvadeKeepStyle", true)
-			pill.AutoButtonColor = false
-			pill.BorderSizePixel = 0
-			pill.BackgroundColor3 = U.cField
-			pill.BackgroundTransparency = 0
-			pill.Font = Enum.Font.GothamMedium
-			pill.TextSize = 11
-			pill.TextColor3 = U.cWhite
-			pill.TextTruncate = Enum.TextTruncate.AtEnd
-			pill.ZIndex = 7
-			mkCorner(pill, 9)
-			if extra then
-				-- row has other controls: keep the title on top and put the dropdown on its own line
-				arg.Size = UDim2.new(arg.Size.X.Scale, arg.Size.X.Offset, 0, 72)
-				if title then
-					title.Position = UDim2.new(0, 12, 0, 2)
-					title.Size = UDim2.new(1, -24, 0, 28)
-					title.TextYAlignment = Enum.TextYAlignment.Center
-				end
-				pill.Size = UDim2.new(1, -20, 0, 30)
-				pill.Position = UDim2.new(0, 10, 0, 34)
-			else
-				arg.Size = UDim2.new(arg.Size.X.Scale, arg.Size.X.Offset, 0, 44)
-				if title then
-					title.Position = UDim2.new(0, 14, 0, 0)
-					title.Size = UDim2.new(0.55, -20, 1, 0)
-					title.TextYAlignment = Enum.TextYAlignment.Center
-				end
-				pill.AnchorPoint = Vector2.new(1, 0.5)
-				pill.Size = UDim2.new(0.45, 0, 0, 30)
-				local cap = Instance.new("UISizeConstraint", pill)
-				cap.MaxSize = Vector2.new(130, 30)
-				pill.Position = UDim2.new(1, -10, 0.5, 0)
-				-- dropdown text sits at the right edge
-				pill.TextXAlignment = Enum.TextXAlignment.Right
-				local pillPad = Instance.new("UIPadding", pill)
-				pillPad.PaddingRight = UDim.new(0, 4)
+			if not title then
+				title = Instance.new("TextLabel", arg)
+				title.BackgroundTransparency = 1
+				title.Text = "Mode"
 			end
-			-- [PATCH dropdown side panel] opening a dropdown grows the window to the right (animated) and lists the
-			-- options in that extension. Same contract as before: set(index, silent), a pick calls arg4(name, index).
-			local list, watch, outside, root
-			local EXT_W = 150
-			local function paint()
-				pill.Text = tostring(arg2[arg3] or "") .. (list and "  ‹" or "  ›")
+			local fullTitle = title.Text
+			local shortTitle = fullTitle
+			do
+				local lowered = fullTitle:lower()
+				local cut = lowered:match("^(.-)%s+mode$") or lowered:match("^(.-)%s+version$")
+				if cut and #cut > 0 then
+					shortTitle = fullTitle:sub(1, #cut)
+				end
 			end
-			local function close(instant)
-				if watch then
-					watch:Disconnect()
-					watch = nil
-				end
-				if outside then
-					outside:Disconnect()
-					outside = nil
-				end
-				local panel, savedRoot = list, root
-				list, root = nil, nil
-				if Config._openChoiceClose == close then
-					Config._openChoiceClose = nil
-				end
-				paint()
-				if not panel then
-					return
-				end
-				local function finish()
-					if panel.Parent then
-						panel:Destroy()
-					end
-					if savedRoot and savedRoot.Parent and not savedRoot:FindFirstChild("ChoiceDropdownList") then
-						local clips = savedRoot:GetAttribute("EvadeDropClips")
-						if clips ~= nil then
-							savedRoot.ClipsDescendants = clips
-							savedRoot:SetAttribute("EvadeDropClips", nil)
+			local descText = descs[1] and descs[1].Text or nil
+			for _, d in ipairs(descs) do
+				d.Visible = false
+			end
+			local flowCapable = arg.Parent ~= nil and arg.Parent:FindFirstChildOfClass("UIListLayout") ~= nil
+			local H = flowCapable and 46 or math.max(math.floor(arg.Size.Y.Offset), 28)
+			local cs = math.clamp(H - 14, 18, 30)
+			arg.Size = UDim2.new(arg.Size.X.Scale, arg.Size.X.Offset, 0, H)
+			local reserve = extra and 64 or 0
+			-- header: grip bar + title on the left, chevron box on the right
+			local hit = Instance.new("TextButton", arg)
+			hit.Name = "ChoiceDropdown"
+			hit:SetAttribute("EvadeKeepStyle", true)
+			hit.AutoButtonColor = false
+			hit.BorderSizePixel = 0
+			hit.BackgroundTransparency = 1
+			hit.Text = ""
+			hit.Size = UDim2.new(1, -reserve, 0, H)
+			hit.Position = UDim2.new(0, 0, 0, 0)
+			hit.ZIndex = math.max(arg.ZIndex, 1) + 1
+			local grip = Instance.new("Frame", hit)
+			grip.Name = "ChoiceGrip"
+			grip.AnchorPoint = Vector2.new(0, 0.5)
+			grip.Position = UDim2.new(0, 7, 0.5, 0)
+			grip.Size = UDim2.fromOffset(4, math.floor(H * 0.55))
+			grip.BackgroundColor3 = glass.muted
+			grip.BackgroundTransparency = 0.35
+			grip.BorderSizePixel = 0
+			grip.ZIndex = hit.ZIndex
+			mkCorner(grip, 2)
+			local chev = Instance.new("Frame", hit)
+			chev.Name = "ChoiceChevron"
+			chev.AnchorPoint = Vector2.new(1, 0.5)
+			chev.Position = UDim2.new(1, -12, 0.5, 0)
+			chev.Size = UDim2.fromOffset(cs, cs)
+			chev.BackgroundColor3 = glass.bg
+			chev.BackgroundTransparency = 0.1
+			chev.BorderSizePixel = 0
+			chev.ZIndex = hit.ZIndex
+			mkCorner(chev, 8)
+			mkStroke(chev, glass.border, 1)
+			local chevText = Instance.new("TextLabel", chev)
+			chevText.AnchorPoint = Vector2.new(0.5, 0.5)
+			chevText.Position = UDim2.new(0.5, 0, 0.5, 0)
+			chevText.Size = UDim2.new(1, 0, 1, 0)
+			chevText.BackgroundTransparency = 1
+			chevText.Text = ">"
+			chevText.Font = Enum.Font.GothamBold
+			chevText.TextSize = math.floor(cs * 0.55)
+			chevText.TextColor3 = glass.text
+			chevText.ZIndex = hit.ZIndex
+			title.Parent = hit
+			title.Position = UDim2.new(0, 18, 0, 0)
+			title.Size = UDim2.new(1, -(18 + cs + 24), 0, H)
+			title.Text = shortTitle
+			title.Font = Enum.Font.GothamBold
+			title.TextSize = H >= 40 and 14 or 11
+			title.TextColor3 = glass.text
+			title.TextXAlignment = Enum.TextXAlignment.Left
+			title.TextYAlignment = Enum.TextYAlignment.Center
+			title.TextTruncate = Enum.TextTruncate.AtEnd
+			title.ZIndex = hit.ZIndex
+			-- segmented control geometry
+			local count = #arg2
+			local maxLen = 0
+			for _, name in ipairs(arg2) do
+				maxLen = math.max(maxLen, #tostring(name))
+			end
+			local cols = count <= 3 and count or (maxLen <= 3 and math.min(count, 6) or 3)
+			cols = math.max(cols, 1)
+			local rowsN = math.ceil(count / cols)
+			local gridTop = 8 + 18 + (descText and 14 or 0) + 6
+			local gridH = rowsN * 34 + 4
+			local bodyH = gridTop + gridH + 10
+			local segs = {}
+			local function paintSegs()
+				local pal = Config._theme and (Config._theme.active or Config._theme.base) or nil
+				for i, b in ipairs(segs) do
+					if b.Parent then
+						local sel = i == arg3
+						b.BackgroundColor3 = sel and glass.accent or glass.bg
+						b.BackgroundTransparency = sel and 0 or 0.1
+						b.TextColor3 = sel and (pal and pal.contrast or Color3.fromRGB(255, 255, 255)) or glass.muted
+						b.Font = sel and Enum.Font.GothamBold or Enum.Font.GothamMedium
+						local st = b:FindFirstChildOfClass("UIStroke")
+						if st then
+							st.Color = sel and glass.accent2 or glass.border
+							st.Transparency = sel and 0.2 or 0.55
 						end
 					end
-				end
-				if instant or not panel.Parent then
-					finish()
-				else
-					panel.Name = "ChoiceDropdownClosing"
-					game:GetService("TweenService")
-						:Create(
-							panel,
-							TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
-							{ Size = UDim2.new(0, 0, panel.Size.Y.Scale, panel.Size.Y.Offset) }
-						)
-						:Play()
-					task.delay(0.22, finish)
 				end
 			end
 			local function set(arg5, arg6)
 				local n20 = (arg5 - 1) % #arg2 + 1
 				if n20 == arg3 and not arg6 then
-					paint()
+					paintSegs()
 					return
 				end
 				arg3 = n20
-				paint()
+				paintSegs()
 				if not arg6 then
 					arg4(arg2[arg3], arg3)
 				end
 			end
+			local function buildBody(parentObj, z)
+				local b = Instance.new("Frame", parentObj)
+				b.Name = "ChoiceBody"
+				b:SetAttribute("EvadeKeepStyle", true)
+				b.BackgroundColor3 = glass.panel
+				b.BackgroundTransparency = 0.25
+				b.BorderSizePixel = 0
+				b.ZIndex = z
+				mkCorner(b, 12)
+				mkStroke(b, glass.border, 1)
+				local head = Instance.new("TextLabel", b)
+				head.Position = UDim2.new(0, 12, 0, 8)
+				head.Size = UDim2.new(1, -24, 0, 18)
+				head.BackgroundTransparency = 1
+				head.Text = fullTitle
+				head.Font = Enum.Font.GothamBold
+				head.TextSize = 12
+				head.TextColor3 = glass.text
+				head.TextXAlignment = Enum.TextXAlignment.Left
+				head.TextTruncate = Enum.TextTruncate.AtEnd
+				head.ZIndex = z
+				if descText then
+					local cap = Instance.new("TextLabel", b)
+					cap.Position = UDim2.new(0, 12, 0, 26)
+					cap.Size = UDim2.new(1, -24, 0, 14)
+					cap.BackgroundTransparency = 1
+					cap.Text = descText
+					cap.Font = Enum.Font.GothamMedium
+					cap.TextSize = 9
+					cap.TextColor3 = glass.muted
+					cap.TextXAlignment = Enum.TextXAlignment.Left
+					cap.TextTruncate = Enum.TextTruncate.AtEnd
+					cap.ZIndex = z
+				end
+				local grid = Instance.new("Frame", b)
+				grid.Name = "ChoiceSegments"
+				grid.Position = UDim2.new(0, 10, 0, gridTop)
+				grid.Size = UDim2.new(1, -20, 0, gridH)
+				grid.BackgroundTransparency = 1
+				grid.BorderSizePixel = 0
+				grid.ZIndex = z
+				mkCorner(grid, 12)
+				mkStroke(grid, glass.border, 1)
+				segs = {}
+				for i, name in ipairs(arg2) do
+					local c, r = (i - 1) % cols, math.floor((i - 1) / cols)
+					local seg = Instance.new("TextButton", grid)
+					seg.Name = "Seg" .. i
+					seg:SetAttribute("EvadeKeepStyle", true)
+					seg.AutoButtonColor = false
+					seg.BorderSizePixel = 0
+					seg.Position = UDim2.new(c / cols, 3, 0, 2 + r * 34)
+					seg.Size = UDim2.new(1 / cols, -6, 0, 30)
+					seg.Text = tostring(name)
+					seg.TextSize = 11
+					seg.TextTruncate = Enum.TextTruncate.AtEnd
+					seg.ZIndex = z
+					mkCorner(seg, 9)
+					mkStroke(seg, glass.border, 1)
+					seg.MouseButton1Click:Connect(function()
+						set(i)
+					end)
+					segs[i] = seg
+				end
+				return b
+			end
+			local open, body, backdrop, watch = false, nil, nil, nil
+			local usedFlow, grown = false, 0
+			local function adjustGroup(delta)
+				local p = arg.Parent
+				if p and p.Name == "AccordionGroup" and arg.Visible then
+					p.Size = UDim2.new(p.Size.X.Scale, p.Size.X.Offset, 0, p.Size.Y.Offset + delta)
+				end
+			end
+			local function collapse()
+				if not open then
+					return
+				end
+				open = false
+				pcall(function()
+					TweenService:Create(chevText, TweenInfo.new(0.14, Enum.EasingStyle.Quint), { Rotation = 0 }):Play()
+				end)
+				if watch then
+					watch:Disconnect()
+					watch = nil
+				end
+				if backdrop then
+					backdrop:Destroy()
+					backdrop = nil
+				end
+				if body then
+					body:Destroy()
+					body = nil
+				end
+				segs = {}
+				if usedFlow and grown ~= 0 then
+					arg.Size = UDim2.new(arg.Size.X.Scale, arg.Size.X.Offset, 0, H)
+					adjustGroup(-grown)
+					grown = 0
+				end
+				usedFlow = false
+			end
 			local function shown()
-				local obj = pill
+				local obj = hit
 				while obj do
 					if obj:IsA("GuiObject") and not obj.Visible then
 						return false
@@ -15611,202 +16472,76 @@ tbl31 = {
 				end
 				return false
 			end
-			local function open()
-				local gui = pill:FindFirstAncestorOfClass("ScreenGui")
-				if not gui then
+			local function expand()
+				if open then
 					return
 				end
-				-- the window this dropdown lives in = the direct child of the ScreenGui above the pill
-				local win = pill
-				while win.Parent and win.Parent ~= gui do
-					win = win.Parent
-				end
-				if not win.Parent or not win:IsA("GuiObject") then
-					return
-				end
-				if Config._openChoiceClose then
-					pcall(Config._openChoiceClose, true)
-				end
-				root = win
-				if root:GetAttribute("EvadeDropClips") == nil then
-					root:SetAttribute("EvadeDropClips", root.ClipsDescendants)
-				end
-				root.ClipsDescendants = false
-				-- grow to the right; fall back to the left edge only when the screen has no room
-				local ratio = root.Size.X.Offset > 0 and root.AbsoluteSize.X / root.Size.X.Offset or 1
-				if ratio <= 0 then
-					ratio = 1
-				end
-				local rightRoom = gui.AbsoluteSize.X - (root.AbsolutePosition.X - gui.AbsolutePosition.X + root.AbsoluteSize.X)
-				local onRight = rightRoom >= (EXT_W + 4) * ratio
-				local fullHeight = root.Name == "MainWrapper"
-				local heightScale, heightOffset = 0, math.clamp(52 + #arg2 * 38 + 8, 120, 440)
-				if fullHeight then
-					heightScale, heightOffset = 1, 0
-				end
-				-- OV: how far the extension tucks under the window edge, so the rounded corners leave no notch.
-				-- R: extra body width that the holder clips away, so only the far corners stay round.
-				local OV, R = fullHeight and 16 or 0, 20
-				local panel = Instance.new("Frame", root) -- holder
-				panel.Name = "ChoiceDropdownList"
-				panel:SetAttribute("EvadeKeepStyle", true)
-				panel.AnchorPoint = Vector2.new(onRight and 0 or 1, 0)
-				panel.Position = onRight and UDim2.new(1, -OV, 0, 0) or UDim2.new(0, OV, 0, 0)
-				panel.Size = UDim2.new(0, 0, heightScale, heightOffset)
-				panel.BackgroundTransparency = 1
-				panel.BorderSizePixel = 0
-				panel.ClipsDescendants = true
-				panel.ZIndex = -1
-				local body = Instance.new("Frame", panel)
-				body:SetAttribute("EvadeKeepStyle", true)
-				body.AnchorPoint = Vector2.new(onRight and 0 or 1, 0)
-				body.Position = onRight and UDim2.new(0, -R, 0, 0) or UDim2.new(1, R, 0, 0)
-				body.Size = UDim2.new(1, R, 1, 0)
-				body.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-				body.BackgroundTransparency = 0
-				body.BorderSizePixel = 0
-				body.ClipsDescendants = true
-				body.ZIndex = 1
-				mkCorner(body, 16)
-				-- same background picture and accent tint as the main window
-				local bgSource = Config._mainBgLabel
-				if bgSource and bgSource.Image ~= "" then
-					local bgImage = Instance.new("ImageLabel", body)
-					bgImage:SetAttribute("EvadeKeepStyle", true)
-					bgImage.BackgroundTransparency = 1
-					bgImage.BorderSizePixel = 0
-					bgImage.AnchorPoint = Vector2.new(onRight and 0 or 1, 0)
-					bgImage.Position = UDim2.new(onRight and 0 or 1, 0, 0, 0)
-					bgImage.Size = UDim2.new(0, EXT_W + OV + R, 1, 0)
-					bgImage.Image = bgSource.Image
-					bgImage.ImageColor3 = bgSource.ImageColor3
-					bgImage.ImageTransparency = bgSource.ImageTransparency
-					bgImage.ScaleType = Enum.ScaleType.Crop
-					bgImage.ZIndex = 2
-					mkCorner(bgImage, 16)
-					local shade = Instance.new("Frame", body)
-					shade:SetAttribute("EvadeKeepStyle", true)
-					shade.BorderSizePixel = 0
-					shade.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-					shade.BackgroundTransparency = 0.45
-					shade.AnchorPoint = bgImage.AnchorPoint
-					shade.Position = bgImage.Position
-					shade.Size = bgImage.Size
-					shade.ZIndex = 3
-					mkCorner(shade, 16)
-				end
-				local inner = Instance.new("Frame", body)
-				inner:SetAttribute("EvadeKeepStyle", true)
-				inner.BackgroundTransparency = 1
-				inner.BorderSizePixel = 0
-				inner.AnchorPoint = Vector2.new(onRight and 0 or 1, 0)
-				inner.Position = onRight and UDim2.new(0, R + OV, 0, 0) or UDim2.new(1, -(R + OV), 0, 0)
-				inner.Size = UDim2.new(0, EXT_W, 1, 0)
-				inner.ZIndex = 4
-				local head = Instance.new("TextLabel", inner)
-				head:SetAttribute("EvadeKeepStyle", true)
-				head.BackgroundTransparency = 1
-				head.BorderSizePixel = 0
-				head.Position = UDim2.new(0, 14, 0, 8)
-				head.Size = UDim2.new(1, -28, 0, 30)
-				head.Text = string.upper(title and title.Text ~= "" and title.Text or "Select")
-				head.Font = Enum.Font.GothamBold
-				head.TextSize = 12
-				head.TextColor3 = Color3.fromRGB(255, 255, 255)
-				head.TextXAlignment = Enum.TextXAlignment.Left
-				head.TextTruncate = Enum.TextTruncate.AtEnd
-				head.ZIndex = 9003
-				local line = Instance.new("Frame", inner)
-				line:SetAttribute("EvadeKeepStyle", true)
-				line.BorderSizePixel = 0
-				line.BackgroundColor3 = Color3.fromRGB(60, 60, 66)
-				line.Position = UDim2.new(0, 14, 0, 40)
-				line.Size = UDim2.new(1, -28, 0, 1)
-				line.ZIndex = 9003
-				local scroll = Instance.new("ScrollingFrame", inner)
-				scroll:SetAttribute("EvadeKeepStyle", true)
-				scroll.BackgroundTransparency = 1
-				scroll.BorderSizePixel = 0
-				scroll.Position = UDim2.new(0, 8, 0, 48)
-				scroll.Size = UDim2.new(1, -16, 1, -56)
-				scroll.ScrollBarThickness = 2
-				scroll.ScrollBarImageColor3 = Color3.fromRGB(190, 190, 190)
-				scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-				scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-				scroll.ZIndex = 9003
-				local layout = Instance.new("UIListLayout", scroll)
-				layout.Padding = UDim.new(0, 4)
-				layout.SortOrder = Enum.SortOrder.LayoutOrder
-				for i, name in ipairs(arg2) do
-					local opt = Instance.new("TextButton", scroll)
-					opt:SetAttribute("EvadeKeepStyle", true)
-					opt.LayoutOrder = i
-					opt.Size = UDim2.new(1, -6, 0, 34)
-					opt.BackgroundColor3 = i == arg3 and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(22, 22, 22)
-					opt.BackgroundTransparency = 0.15
-					opt.BorderSizePixel = 0
-					opt.AutoButtonColor = false
-					opt.Text = tostring(name)
-					opt.TextColor3 = i == arg3 and Color3.fromRGB(0, 0, 0) or Color3.fromRGB(255, 255, 255)
-					opt.Font = Enum.Font.GothamBold
-					opt.TextSize = 12
-					opt.TextTruncate = Enum.TextTruncate.AtEnd
-					opt.ZIndex = 9004
-					mkCorner(opt, 10)
-					opt.MouseButton1Click:Connect(function()
-						close()
-						set(i)
+				if flowCapable and arg.Parent and arg.Parent:FindFirstChildOfClass("UIListLayout") then
+					open = true
+					usedFlow = true
+					body = buildBody(arg, hit.ZIndex)
+					body.Position = UDim2.new(0, 8, 0, H + 4)
+					body.Size = UDim2.new(1, -16, 0, bodyH)
+					grown = 4 + bodyH + 8
+					arg.Size = UDim2.new(arg.Size.X.Scale, arg.Size.X.Offset, 0, H + grown)
+					adjustGroup(grown)
+				else
+					-- row sits in a fixed layout (popup): show the sub card as an overlay right under the header
+					local gui = hit:FindFirstAncestorOfClass("ScreenGui")
+					if not gui then
+						return
+					end
+					open = true
+					local sc = 1
+					for _, ch in ipairs(gui:GetChildren()) do
+						if ch:IsA("UIScale") and ch.Scale > 0 then
+							sc = sc * ch.Scale
+						end
+					end
+					local size, pos = arg.AbsoluteSize / sc, (arg.AbsolutePosition - gui.AbsolutePosition) / sc
+					local guiH = gui.AbsoluteSize.Y / sc
+					local y = pos.Y + size.Y + 2
+					if y + bodyH > guiH - 4 then
+						y = math.max(4, pos.Y - bodyH - 2)
+					end
+					backdrop = Instance.new("TextButton", gui)
+					backdrop.Name = "ChoiceDropdownBackdrop"
+					backdrop:SetAttribute("EvadeKeepStyle", true)
+					backdrop.Size = UDim2.new(1, 0, 1, 0)
+					backdrop.BackgroundTransparency = 1
+					backdrop.Text = ""
+					backdrop.AutoButtonColor = false
+					backdrop.BorderSizePixel = 0
+					backdrop.ZIndex = 9000
+					backdrop.MouseButton1Click:Connect(collapse)
+					body = buildBody(gui, 9001)
+					body.Name = "ChoiceDropdownList"
+					body.Position = UDim2.fromOffset(pos.X, y)
+					body.Size = UDim2.fromOffset(size.X, bodyH)
+					local startPos = hit.AbsolutePosition
+					watch = game:GetService("RunService").Heartbeat:Connect(function()
+						if not hit.Parent or not shown() or (hit.AbsolutePosition - startPos).Magnitude > 2 then
+							collapse()
+						end
 					end)
 				end
-				list = panel
-				Config._openChoiceClose = close
-				paint()
-				game:GetService("TweenService")
-					:Create(
-						panel,
-						TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-						{ Size = UDim2.new(0, EXT_W + OV, heightScale, heightOffset) }
-					)
-					:Play()
-				-- tap outside the pill and the panel closes it
-				local UIS = game:GetService("UserInputService")
-				outside = UIS.InputBegan:Connect(function(input)
-					if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
-						return
-					end
-					local point = Vector2.new(input.Position.X, input.Position.Y)
-					if not gui.IgnoreGuiInset then
-						point = point - game:GetService("GuiService"):GetGuiInset()
-					end
-					local function within(obj)
-						local pos, size = obj.AbsolutePosition, obj.AbsoluteSize
-						return point.X >= pos.X and point.X <= pos.X + size.X and point.Y >= pos.Y and point.Y <= pos.Y + size.Y
-					end
-					if within(panel) or within(pill) then
-						return
-					end
-					close()
+				pcall(function()
+					TweenService:Create(chevText, TweenInfo.new(0.14, Enum.EasingStyle.Quint), { Rotation = 90 }):Play()
 				end)
-				local startPos = pill.AbsolutePosition
-				watch = game:GetService("RunService").Heartbeat:Connect(function()
-					if not pill.Parent or not shown() or (pill.AbsolutePosition - startPos).Magnitude > 2 then
-						close(true)
-					end
-				end)
+				paintSegs()
 			end
-			pill.MouseButton1Click:Connect(function()
-				if list then
-					close()
+			hit.MouseButton1Click:Connect(function()
+				if open then
+					collapse()
 				else
-					open()
+					expand()
 				end
 			end)
-			pill.AncestryChanged:Connect(function()
-				if not pill:IsDescendantOf(game) then
-					close(true)
+			hit.AncestryChanged:Connect(function()
+				if not hit:IsDescendantOf(game) then
+					collapse()
 				end
 			end)
-			paint()
 			return set
 		end
 		local flag11, str4, n19, connection13 = false, "none", 1
@@ -16310,7 +17045,7 @@ tbl31 = {
 			scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
 			local uiListLayout = Instance.new("UIListLayout", scrollingFrame)
 			uiListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-			uiListLayout.Padding = UDim.new(0, 4)
+			uiListLayout.Padding = UDim.new(0, 0)
 			uiListLayout = Instance.new("UIPadding", scrollingFrame)
 			uiListLayout.PaddingLeft = UDim.new(0, 6)
 			uiListLayout.PaddingRight = UDim.new(0, 6)
@@ -16324,6 +17059,9 @@ tbl31 = {
 		end
 		str2, tbl39 = Config.speedToggled and "Carry" or (Config.laggerEnabled and "Lagger" or nil), {}
 		function setModeActive(autoCarryReturnMode)
+			if autoCarryReturnMode == "Carry" then
+				autoCarryReturnMode = "Normal" -- [REMOVED] Custom Carry mode
+			end
 			str2 = autoCarryReturnMode
 			if autoCarryReturnMode == "Normal" then
 				Config.speedToggled = false
@@ -16476,34 +17214,7 @@ tbl31 = {
 			splitStealRow(tbl39.Lagger.row, "Lagger Carry")
 			laggerBox = v45
 			laggerStealBox = frame6
-			makeGap(1)
-			textLabel2, v50, v46, frame6, v45, v49, v51 = makeSpeedRow(
-				"Custom Speed",
-				"Use if Custom spd",
-				Config.carryStealSpeed,
-				Config.carrySpeed,
-				str2 == "Carry",
-				function()
-					setModeActive("Carry")
-				end,
-				function(carryStealSpeed)
-					Config.carryStealSpeed = carryStealSpeed
-					if carryStealBox then
-						carryStealBox.Text = tostring(carryStealSpeed)
-					end
-				end,
-				function(carrySpeed)
-					Config.carrySpeed = carrySpeed
-					if carryBox then
-						carryBox.Text = tostring(carrySpeed)
-					end
-				end,
-				"Carry"
-			)
-			tbl39.Carry = { row = v46, dot = v45, cstroke = v49, refreshKb = v51 }
-			splitStealRow(tbl39.Carry.row, "Custom Carry")
-			carryBox = v50
-			carryStealBox = textLabel2
+			-- [REMOVED] Custom Speed / Custom Carry row (options + keybind)
 		end
 		function buildAutoSection()
 			makeSectionHeader("Auto TP-Down")
@@ -18385,15 +19096,6 @@ tbl31 = {
 					end
 					fn34()
 				end)
-				uiListLayout.Size = UDim2.new(1, 0, 0, 86)
-				uiListLayout2.Position = UDim2.new(0, 14, 0, 5)
-				uiListLayout2.Size = UDim2.new(1, -28, 0, 20)
-				frame6.Position = UDim2.new(0, 14, 0, 25)
-				frame6.Size = UDim2.new(1, -28, 0, 14)
-				local frame7 = uiListLayout:FindFirstChildOfClass("Frame")
-				if frame7 then
-					frame7.Position = UDim2.new(0, 10, 0, 48)
-				end
 				function Config._syncSmartBatTpActionChoice()
 					n20 = Config.smartBatTpAuto ~= false and 1 or 2
 					v45(n20, true)
@@ -20090,13 +20792,6 @@ return {
 					makeChoiceControl(batRow, batSkins.names, batSelected, function(skinName)
 						batSkins.set(skinName)
 					end)
-					batRow.Size = UDim2.new(1, 0, 0, 86)
-					batTitle.Position = UDim2.new(0, 14, 0, 5)
-					batTitle.Size = UDim2.new(1, -28, 0, 20)
-					local batChoice = batRow:FindFirstChildOfClass("Frame")
-					if batChoice then
-						batChoice.Position = UDim2.new(0, 10, 0, 48)
-					end
 					makeGap(1)
 				end
 			end
@@ -24251,141 +24946,162 @@ return {
 			return gui ~= nil and gui.Parent ~= nil and gui.Enabled == true
 		end
 		function buildSettingsSection()
-			makeSectionHeader("Background Selector")
-			makeGap(1)
+			-- [ANTI BAT STANDALONE] big button on top: opens the original Anti Bat GUI
 			do
-				local sources = Config._bgSources
-				local row = Instance.new("Frame", v43)
-				row.Name = "BackgroundSelector"
-				row.Size = UDim2.new(1, 0, 0, 92)
-				row.BackgroundTransparency = 1
-				row.BorderSizePixel = 0
-				row.LayoutOrder = LO()
-				local cards = {}
-				local function refreshSelection()
-					local current = Config._btnPanelDigits(Config.mainBgImageId)
-					for i, card in ipairs(cards) do
-						local on = sources[i].id == current
-						card.stroke.Color = on and glass.accent or glass.border
-						card.stroke.Thickness = on and 3 or 1
-						card.stroke.Transparency = on and 0 or 0.46
-						card.frame.BackgroundColor3 = on and glass.panelHover or glass.panel
+				local th = Config._theme and (Config._theme.active or Config._theme.base) or nil
+				local openBtn = Instance.new("TextButton", v43)
+				openBtn.Name = "OpenAntiBatButton"
+				openBtn.Size = UDim2.new(1, 0, 0, 56)
+				openBtn.LayoutOrder = LO()
+				openBtn.BorderSizePixel = 0
+				openBtn.AutoButtonColor = false
+				openBtn.BackgroundColor3 = glass.accent
+				openBtn.BackgroundTransparency = 0.08
+				openBtn.Text = "OPEN ANTI BAT"
+				openBtn.TextColor3 = th and th.contrast or Color3.fromRGB(255, 255, 255)
+				openBtn.Font = Enum.Font.GothamBlack
+				openBtn.TextSize = 16
+				openBtn:SetAttribute("EvadeKeepStyle", true)
+				mkCorner(openBtn, 14)
+				mkStroke(openBtn, glass.accent2, 0.5)
+				openBtn.MouseButton1Click:Connect(function()
+					if Config._abxOpenStandalone then
+						local ok, err = pcall(Config._abxOpenStandalone)
+						if not ok then
+							warn("[Evade] Anti Bat GUI failed to open: " .. tostring(err))
+						end
 					end
-				end
-				local function chooseBackground(i)
-					local id = sources[i].id
-					-- mainBgImageId is the single source of truth: the GUI-background override and the
-					-- steal bar both read it, and it is already saved in the config
-					Config.mainBgImageId = id
-					refreshSelection()
-					if Config._applyMainBgOverride then
-						pcall(Config._applyMainBgOverride)
-					end
-					if Config._refreshStealBarBackground then
-						pcall(Config._refreshStealBarBackground)
-					end
-					Config._currentBackgroundAsset = "rbxassetid://" .. id
-					if Config._refreshStatsBarBackground then
-						pcall(Config._refreshStatsBarBackground, Config._currentBackgroundAsset)
-					end
-					if Config._backgroundPreview then
-						pcall(Config._btnPanelApplyImage, Config._backgroundPreview, id)
-					end
-					fn34() -- save config
-				end
-				for i, src in ipairs(sources) do
-					local frame = Instance.new("Frame", row)
-					frame.Name = "BackgroundCard" .. i
-					frame.Size = UDim2.new(0.25, -6, 1, 0)
-					frame.Position = UDim2.new(0.25 * (i - 1), 3, 0, 0)
-					frame.BackgroundColor3 = glass.panel
-					frame.BackgroundTransparency = 0.25
-					frame.BorderSizePixel = 0
-					mkCorner(frame, 10)
-					local stroke = mkStroke(frame, glass.border, 1)
-					local thumb = Instance.new("ImageLabel", frame)
-					thumb.Name = "Thumb"
-					thumb.Size = UDim2.new(1, -8, 1, -8)
-					thumb.Position = UDim2.fromOffset(4, 4)
-					thumb.BackgroundColor3 = glass.bg
-					thumb.BackgroundTransparency = 0.3
-					thumb.BorderSizePixel = 0
-					thumb.ScaleType = Enum.ScaleType.Crop
-					mkCorner(thumb, 8)
-					Config._btnPanelApplyImage(thumb, src.id)
-					local btn = Instance.new("TextButton", frame)
-					btn.Name = "Pick"
-					btn.Size = UDim2.new(1, 0, 1, 0)
-					btn.BackgroundTransparency = 1
-					btn.Text = ""
-					btn.AutoButtonColor = false
-					btn.ZIndex = thumb.ZIndex + 3
-					btn.MouseButton1Click:Connect(function()
-						chooseBackground(i)
-					end)
-					cards[i] = { frame = frame, stroke = stroke }
-				end
-				Config._refreshBackgroundSelector = refreshSelection
-				refreshSelection()
+				end)
 			end
-			makeGap(6)
-			makeSectionHeader("Accent Color")
+			makeGap(8)
+			-- [VX7 THEME] Backgrounds section: the VX7 "BACKGROUND THEME" picker (same controls, colours and
+			-- theme names). Positions are relative so the card fits this 340 px wide menu.
+			makeSectionHeader("Backgrounds")
 			makeGap(1)
 			do
-				local accentRow = Instance.new("Frame", v43)
-				accentRow.Name = "AccentSelector"
-				accentRow.Size = UDim2.new(1, 0, 0, 44)
-				accentRow.BackgroundTransparency = 1
-				accentRow.BorderSizePixel = 0
-				accentRow:SetAttribute("EvadeKeepStyle", true)
-				accentRow.LayoutOrder = LO()
-				local swatches = {}
-				local function refreshAccent()
-					for _, sw in ipairs(swatches) do
-						local on = sw.name == Config.accentName
-						sw.dot.Visible = on
-						sw.stroke.Thickness = on and 2 or 1
-						sw.stroke.Transparency = on and 0 or 0.6
+				local card = Instance.new("Frame", v43)
+				card.Name = "BackgroundThemeCard"
+				card.Size = UDim2.new(1, 0, 0, 98)
+				card.BorderSizePixel = 0
+				card.LayoutOrder = LO()
+				card.BackgroundColor3 = glass.panel
+				card.BackgroundTransparency = 0.18
+				mkCorner(card, 12)
+				mkAnimStroke(card, 1)
+				local title = Instance.new("TextLabel", card)
+				title.Size = UDim2.new(1, -24, 0, 26)
+				title.Position = UDim2.new(0, 12, 0, 3)
+				title.BackgroundTransparency = 1
+				title.Text = "BACKGROUND THEME"
+				title.TextColor3 = glass.text
+				title.Font = Enum.Font.GothamBold
+				title.TextSize = 10
+				title.TextXAlignment = Enum.TextXAlignment.Left
+				local imageLabel = Instance.new("ImageLabel", card)
+				imageLabel.Size = UDim2.new(0, 84, 0, 60)
+				imageLabel.Position = UDim2.new(1, -94, 0, 29)
+				imageLabel.BackgroundColor3 = glass.bg
+				imageLabel.BackgroundTransparency = 0.05
+				imageLabel.BorderSizePixel = 0
+				imageLabel.ScaleType = Enum.ScaleType.Crop
+				mkCorner(imageLabel, 10)
+				mkStroke(imageLabel, glass.border, 0.9)
+				Config._backgroundPreview = imageLabel
+				local prevButton = Instance.new("TextButton", card)
+				prevButton.Size = UDim2.new(0, 28, 0, 38)
+				prevButton.Position = UDim2.new(0, 10, 0, 37)
+				prevButton.BackgroundColor3 = glass.bg
+				prevButton.BackgroundTransparency = 0.08
+				prevButton.BorderSizePixel = 0
+				prevButton.Text = "<<"
+				prevButton.TextColor3 = glass.text
+				prevButton.Font = Enum.Font.GothamBold
+				prevButton.TextSize = 10
+				prevButton.AutoButtonColor = false
+				mkCorner(prevButton, 10)
+				mkStroke(prevButton, glass.border, 0.7)
+				local applyButton = Instance.new("TextButton", card)
+				applyButton.Size = UDim2.new(1, -180, 0, 44)
+				applyButton.Position = UDim2.new(0, 44, 0, 34)
+				applyButton.BackgroundColor3 = glass.bg
+				applyButton.BackgroundTransparency = 0.04
+				applyButton.BorderSizePixel = 0
+				applyButton.Text = ""
+				applyButton.AutoButtonColor = false
+				mkCorner(applyButton, 11)
+				mkStroke(applyButton, glass.accent2, 0.8)
+				local slotLabel = Instance.new("TextLabel", applyButton)
+				slotLabel.Size = UDim2.new(1, -10, 0, 20)
+				slotLabel.Position = UDim2.new(0, 5, 0, 3)
+				slotLabel.BackgroundTransparency = 1
+				slotLabel.TextColor3 = glass.text
+				slotLabel.Font = Enum.Font.GothamBold
+				slotLabel.TextSize = 10
+				slotLabel.TextXAlignment = Enum.TextXAlignment.Center
+				slotLabel.TextTruncate = Enum.TextTruncate.AtEnd
+				local themeLabel = Instance.new("TextLabel", applyButton)
+				themeLabel.Size = UDim2.new(1, -10, 0, 16)
+				themeLabel.Position = UDim2.new(0, 5, 0, 23)
+				themeLabel.BackgroundTransparency = 1
+				themeLabel.TextColor3 = glass.muted
+				themeLabel.Font = Enum.Font.GothamMedium
+				themeLabel.TextSize = 8
+				themeLabel.TextXAlignment = Enum.TextXAlignment.Center
+				themeLabel.TextTruncate = Enum.TextTruncate.AtEnd
+				local nextButton = Instance.new("TextButton", card)
+				nextButton.Size = UDim2.new(0, 28, 0, 38)
+				nextButton.Position = UDim2.new(1, -130, 0, 37)
+				nextButton.BackgroundColor3 = glass.bg
+				nextButton.BackgroundTransparency = 0.08
+				nextButton.BorderSizePixel = 0
+				nextButton.Text = ">>"
+				nextButton.TextColor3 = glass.text
+				nextButton.Font = Enum.Font.GothamBold
+				nextButton.TextSize = 10
+				nextButton.AutoButtonColor = false
+				mkCorner(nextButton, 10)
+				mkStroke(nextButton, glass.border, 0.7)
+				local themeNames, shown =
+					{
+						"WHITE / GREY",
+						"BLACK / PINK",
+						"BLUE / GREY",
+						"WHITE / CYAN",
+						"GREEN / WHITE",
+						"LAVENDER / CYAN",
+						"PURPLE / ORANGE",
+						"BLACK / CYAN",
+						"CREAM / GOLD",
+					}, n13
+				local function show(index, apply)
+					shown = math.clamp(index, 1, #tbl28)
+					slotLabel.Text = string.format("BACKGROUND %02d / %02d", shown, #tbl28)
+					themeLabel.Text = themeNames[shown] or "VX7 THEME"
+					local cached = Config._getCachedMainBackground and (Config._getCachedMainBackground(shown))
+					if cached then
+						imageLabel.Image = cached
+					end
+					if apply and Config._selectMainBackground then
+						Config._selectMainBackground(shown, function(image)
+							if image then
+								imageLabel.Image = image
+							end
+						end, true)
 					end
 				end
-				for i, entry in ipairs(Config._accentList) do
-					local sw = Instance.new("Frame", accentRow)
-					sw.Name = "Accent" .. entry.name
-					sw.Size = UDim2.new(0.25, -6, 1, 0)
-					sw.Position = UDim2.new(0.25 * (i - 1), 3, 0, 0)
-					sw.BackgroundColor3 = entry.color
-					sw.BorderSizePixel = 0
-					sw:SetAttribute("EvadeKeepStyle", true)
-					mkCorner(sw, 10)
-					local swStroke = mkStroke(sw, Color3.fromRGB(255, 255, 255), 1)
-					swStroke:SetAttribute("EvadeKeepStyle", true)
-					local dot = Instance.new("Frame", sw)
-					dot.AnchorPoint = Vector2.new(0.5, 0.5)
-					dot.Position = UDim2.new(0.5, 0, 0.5, 0)
-					dot.Size = UDim2.fromOffset(12, 12)
-					dot.BackgroundColor3 = entry.name == "White" and Color3.fromRGB(0, 0, 0) or Color3.fromRGB(255, 255, 255)
-					dot.BorderSizePixel = 0
-					dot.Visible = false
-					dot:SetAttribute("EvadeKeepStyle", true)
-					mkCorner(dot, 999)
-					local pick = Instance.new("TextButton", sw)
-					pick.Name = "Pick"
-					pick.Size = UDim2.new(1, 0, 1, 0)
-					pick.BackgroundTransparency = 1
-					pick.Text = ""
-					pick.AutoButtonColor = false
-					pick:SetAttribute("EvadeKeepStyle", true)
-					pick.ZIndex = dot.ZIndex + 3
-					pick.MouseButton1Click:Connect(function()
-						Config.accentName = entry.name
-						refreshAccent()
-						pcall(Config._applyAccent)
-						fn34() -- save config
-					end)
-					swatches[i] = { name = entry.name, stroke = swStroke, dot = dot }
+				prevButton.MouseButton1Click:Connect(function()
+					show((shown - 2) % #tbl28 + 1, true)
+				end)
+				nextButton.MouseButton1Click:Connect(function()
+					show(shown % #tbl28 + 1, true)
+				end)
+				applyButton.MouseButton1Click:Connect(function()
+					show(shown, true)
+				end)
+				function Config._refreshBackgroundPicker()
+					show(n13, false)
 				end
-				Config._refreshAccentSelector = refreshAccent
-				refreshAccent()
+				show(n13, false)
 			end
 			makeGap(8)
 			makeSectionHeader("Safety Gameplay")
@@ -24442,10 +25158,6 @@ return {
 			Config._syncWarningE01Toggle = fn82("WARNING E01", "warningE01Enabled", function(arg)
 				Config._setWarningE01Enabled(arg)
 			end)
-			makeGap(1)
-			Config._syncAmousAntiBatWarnToggle = fn82("Anti Bat Warn", "amousAntiBatWarnEnabled", function(on)
-				Config._setAmousAntiBatWarn(on)
-			end)
 			makeGap(8)
 			makeSectionHeader("Appearance")
 			makeGap(1)
@@ -24461,131 +25173,6 @@ return {
 					end
 				end
 			end)
-			makeGap(1)
-			do
-				fn82 = Instance.new("Frame", v43)
-				fn82.Visible = false
-				fn82.Size = UDim2.new(1, 0, 0, 98)
-				fn82.BorderSizePixel = 0
-				fn82.LayoutOrder = LO()
-				fn82.BackgroundColor3 = glass.panel
-				fn82.BackgroundTransparency = 0.18
-				mkCorner(fn82, 12)
-				mkAnimStroke(fn82, 1)
-				local textLabel2 = Instance.new("TextLabel", fn82)
-				textLabel2.Size = UDim2.new(0, 190, 0, 26)
-				textLabel2.Position = UDim2.new(0, 12, 0, 3)
-				textLabel2.BackgroundTransparency = 1
-				textLabel2.Text = "BACKGROUND THEME"
-				textLabel2.TextColor3 = glass.text
-				textLabel2.Font = Enum.Font.GothamBold
-				textLabel2.TextSize = 10
-				textLabel2.TextXAlignment = Enum.TextXAlignment.Left
-				local imageLabel = Instance.new("ImageLabel", fn82)
-				imageLabel.Size = UDim2.new(0, 92, 0, 60)
-				imageLabel.Position = UDim2.new(1, -102, 0, 29)
-				imageLabel.BackgroundColor3 = glass.bg
-				imageLabel.BackgroundTransparency = 0.05
-				imageLabel.BorderSizePixel = 0
-				imageLabel.ScaleType = Enum.ScaleType.Crop
-				mkCorner(imageLabel, 10)
-				mkStroke(imageLabel, glass.border, 0.9)
-				Config._backgroundPreview = imageLabel
-				textLabel2 = Instance.new("TextButton", fn82)
-				textLabel2.Size = UDim2.new(0, 32, 0, 38)
-				textLabel2.Position = UDim2.new(0, 12, 0, 37)
-				textLabel2.BackgroundColor3 = glass.bg
-				textLabel2.BackgroundTransparency = 0.08
-				textLabel2.BorderSizePixel = 0
-				textLabel2.Text = "<<"
-				textLabel2.TextColor3 = glass.text
-				textLabel2.Font = Enum.Font.GothamBold
-				textLabel2.TextSize = 10
-				textLabel2.AutoButtonColor = false
-				mkCorner(textLabel2, 10)
-				mkStroke(textLabel2, glass.border, 0.7)
-				local textButton3 = Instance.new("TextButton", fn82)
-				textButton3.Size = UDim2.new(0, 126, 0, 44)
-				textButton3.Position = UDim2.new(0, 50, 0, 34)
-				textButton3.BackgroundColor3 = glass.bg
-				textButton3.BackgroundTransparency = 0.04
-				textButton3.BorderSizePixel = 0
-				textButton3.Text = ""
-				textButton3.AutoButtonColor = false
-				mkCorner(textButton3, 11)
-				mkStroke(textButton3, glass.accent2, 0.8)
-				local textLabel3 = Instance.new("TextLabel", textButton3)
-				textLabel3.Size = UDim2.new(1, -10, 0, 20)
-				textLabel3.Position = UDim2.new(0, 5, 0, 3)
-				textLabel3.BackgroundTransparency = 1
-				textLabel3.TextColor3 = glass.text
-				textLabel3.Font = Enum.Font.GothamBold
-				textLabel3.TextSize = 10
-				textLabel3.TextXAlignment = Enum.TextXAlignment.Center
-				local textLabel4 = Instance.new("TextLabel", textButton3)
-				textLabel4.Size = UDim2.new(1, -10, 0, 16)
-				textLabel4.Position = UDim2.new(0, 5, 0, 23)
-				textLabel4.BackgroundTransparency = 1
-				textLabel4.TextColor3 = glass.muted
-				textLabel4.Font = Enum.Font.GothamMedium
-				textLabel4.TextSize = 8
-				textLabel4.TextXAlignment = Enum.TextXAlignment.Center
-				local textButton4 = Instance.new("TextButton", fn82)
-				textButton4.Size = UDim2.new(0, 32, 0, 38)
-				textButton4.Position = UDim2.new(0, 182, 0, 37)
-				textButton4.BackgroundColor3 = glass.bg
-				textButton4.BackgroundTransparency = 0.08
-				textButton4.BorderSizePixel = 0
-				textButton4.Text = ">>"
-				textButton4.TextColor3 = glass.text
-				textButton4.Font = Enum.Font.GothamBold
-				textButton4.TextSize = 10
-				textButton4.AutoButtonColor = false
-				mkCorner(textButton4, 10)
-				mkStroke(textButton4, glass.border, 0.7)
-				local tbl53, n21 =
-					{
-						"WHITE / GREY",
-						"BLACK / PINK",
-						"BLUE / GREY",
-						"WHITE / CYAN",
-						"GREEN / WHITE",
-						"LAVENDER / CYAN",
-						"PURPLE",
-						"BLACK / CYAN",
-						"CREAM / GOLD",
-					}, n13
-				local function fn83(arg, arg2)
-					n21 = math.clamp(arg, 1, #tbl28)
-					textLabel3.Text = string.format("BACKGROUND %02d / %02d", n21, #tbl28)
-					textLabel4.Text = tbl53[n21] or "Evade THEME"
-					local getCachedMainBackground = Config._getCachedMainBackground
-						and (Config._getCachedMainBackground(arg))
-					if getCachedMainBackground then
-						imageLabel.Image = getCachedMainBackground
-					end
-					if arg2 and Config._selectMainBackground then
-						Config._selectMainBackground(n21, function(image)
-							if image then
-								imageLabel.Image = image
-							end
-						end, true)
-					end
-				end
-				textLabel2.MouseButton1Click:Connect(function()
-					fn83((n21 - 2) % #tbl28 + 1, true)
-				end)
-				textButton4.MouseButton1Click:Connect(function()
-					fn83(n21 % #tbl28 + 1, true)
-				end)
-				textButton3.MouseButton1Click:Connect(function()
-					fn83(n21 % #tbl28 + 1, true)
-				end)
-				function Config._refreshBackgroundPicker()
-					fn83(n13, false)
-				end
-				fn83(n13, false)
-			end
 			makeGap(1)
 			do
 				local statsBarEnabled, frame6 = Config.statsBarEnabled ~= false, Instance.new("Frame", v43)
@@ -25099,7 +25686,6 @@ return {
 				local tbl53, tbl54 =
 					{
 						{ label = "Carry Speed", key = "carrySpeed", popupKey = nil },
-						{ label = "Custom Carry", key = "customCarry", popupKey = nil },
 						{ label = "Lagger Carry", key = "laggerCarry", popupKey = nil },
 						{ label = "Bat Aimbot", key = "batAimbot", popupKey = nil },
 						{ label = "Bat Tp", key = "batTp", popupKey = "batTp" },
@@ -25110,7 +25696,6 @@ return {
 						batLagger = "batLagger",
 						batTp = "batTp",
 						carrySpeed = "carry",
-						customCarry = "customCarry",
 						laggerCarry = "lagger",
 						batAimbot = "aimbot",
 						drop = "drop",
@@ -25279,8 +25864,8 @@ return {
 							else position3
 					end
 					frame6.Position = UDim2.new(1, -60 - position3 % 2 * 59, 0.5, -26 + math.floor(position3 / 2) * 59)
-					frame6.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-					frame6:SetAttribute("EvadeKeepStyle", true)
+					frame6.BackgroundColor3 = Config._theme.active and Config._theme.active.panel
+						or (Color3.fromRGB(0, 0, 0))
 					frame6.BorderSizePixel = 0
 					frame6.Active = true
 					frame6.ZIndex = 15
@@ -25298,8 +25883,8 @@ return {
 					textLabel2.Position = UDim2.new(0, 4, 0, 4)
 					textLabel2.BackgroundTransparency = 1
 					textLabel2.Text = arg2:upper()
-					textLabel2.TextColor3 = Color3.fromRGB(255, 255, 255)
-					textLabel2:SetAttribute("EvadeKeepStyle", true)
+					textLabel2.TextColor3 = Config._theme.active and Config._theme.active.text
+						or (Color3.fromRGB(220, 220, 220))
 					textLabel2.Font = Enum.Font.GothamMedium
 					textLabel2.TextScaled = false
 					textLabel2.TextSize = 9
@@ -25336,12 +25921,12 @@ return {
 						TweenService:Create(
 							frame6,
 							TweenInfo.new(0.15),
-							{ BackgroundColor3 = v45 and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(0, 0, 0) }
+							{ BackgroundColor3 = v45 and active.accent or active.panel }
 						):Play()
 						TweenService:Create(
 							textLabel2,
 							TweenInfo.new(0.15),
-							{ TextColor3 = v45 and Color3.fromRGB(0, 0, 0) or Color3.fromRGB(255, 255, 255) }
+							{ TextColor3 = v45 and active.contrast or active.text }
 						):Play()
 						TweenService
 							:Create(uiStroke2, TweenInfo.new(0.15), { Color = v45 and active.accent2 or active.border })
@@ -25512,9 +26097,6 @@ return {
 				function tbl4.carrySpeed()
 					fn89("carrySpeed", "CARRY\nSPEED")
 				end
-				function tbl4.customCarry()
-					fn89("customCarry", "CUSTOM\nCARRY")
-				end
 				function tbl4.laggerCarry()
 					fn89("laggerCarry", "LAGGER\nCARRY")
 				end
@@ -25532,7 +26114,6 @@ return {
 					lagger = "Evade_Float_Lagger",
 					instaReset = "Evade_Float_InstaReset",
 					carrySpeed = "Evade_Float_CarrySpeed",
-					customCarry = "Evade_Float_CustomCarry",
 					laggerCarry = "Evade_Float_LaggerCarry",
 					batAimbot = "Evade_Float_BatAimbot",
 					drop = "Evade_Float_Drop",
@@ -27093,7 +27674,7 @@ return {
 								name.Size = UDim2.new(0, 48, 1, 0)
 								name.Position = UDim2.new(0, 8, 0, 0)
 								name.BackgroundTransparency = 1
-								name.Text = "POWER PROFILE"
+								name.Text = "Lagger Mode"
 								name.TextColor3 = glass.muted
 								name.Font = Enum.Font.GothamBold
 								name.TextSize = 8
@@ -28415,45 +28996,20 @@ return {
 			makeGap(1)
 			buildMiscVisualFeatures()
 			makeGap(6)
-			makeSectionHeader("Music's")
+			makeSectionHeader("Music Sound").Visible = false
 			makeGap(1)
 			do
 				local musicSoundEnabled, frame6 = Config.musicSoundEnabled, Instance.new("Frame", v43)
-				frame6.Name = "EvadeSettingsRow"
-				frame6.Visible = true
-				frame6.Size = UDim2.new(1, -4, 0, 34)
+				frame6.Visible = false
+				frame6.Size = UDim2.new(1, 0, 0, 40)
 				frame6.BorderSizePixel = 0
 				frame6.LayoutOrder = LO()
-				frame6.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-				frame6.BackgroundTransparency = 0.3
-				frame6.ZIndex = 10
-				frame6:SetAttribute("EvadeKeepStyle", true)
-				frame6:SetAttribute("EvadeAdaptRow", true)
-				mkCorner(frame6, 6)
-				local rowStroke = Instance.new("UIStroke", frame6)
-				rowStroke.Name = "EvadeAdaptRowStroke"
-				rowStroke.Color = Color3.fromRGB(255, 240, 255)
-				rowStroke.Thickness = 1.25
-				rowStroke.Transparency = 0.55
-				rowStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-				rowStroke:SetAttribute("EvadeKeepStyle", true)
-				local grad = Instance.new("UIGradient", rowStroke)
-				grad.Rotation = 135
-				grad.Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-					ColorSequenceKeypoint.new(0.5, Color3.fromRGB(200, 200, 210)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
-				})
-				frame6.MouseEnter:Connect(function()
-					TweenService:Create(frame6, TweenInfo.new(0.1), { BackgroundTransparency = 0.2 }):Play()
-					TweenService:Create(rowStroke, TweenInfo.new(0.1), { Transparency = 0.35 }):Play()
-				end)
-				frame6.MouseLeave:Connect(function()
-					TweenService:Create(frame6, TweenInfo.new(0.4), { BackgroundTransparency = 0.3 }):Play()
-					TweenService:Create(rowStroke, TweenInfo.new(0.4), { Transparency = 0.55 }):Play()
-				end)
+				frame6.BackgroundColor3 = musicSoundEnabled and glass.panelHover or glass.panel
+				frame6.BackgroundTransparency = 0.4
+				mkCorner(frame6, 10)
+				mkAnimStroke(frame6, 1)
 				local textLabel2 = Instance.new("TextLabel", frame6)
-				textLabel2.Size = UDim2.new(0, 140, 1, 0)
+				textLabel2.Size = UDim2.new(0, 110, 1, 0)
 				textLabel2.Position = UDim2.new(0, 14, 0, 0)
 				textLabel2.BackgroundTransparency = 1
 				textLabel2.Text = "Music List"
@@ -28463,6 +29019,13 @@ return {
 				textLabel2.TextXAlignment = Enum.TextXAlignment.Left
 				local function fn82(arg)
 					textLabel2.TextColor3 = arg and glass.text or glass.muted
+					TweenService
+						:Create(
+							frame6,
+							TweenInfo.new(0.15),
+							{ BackgroundColor3 = arg and glass.panelHover or glass.panel }
+						)
+						:Play()
 				end
 				local v45, v46 = mkSwitch(frame6, musicSoundEnabled, function(musicSoundEnabled2)
 					musicSoundEnabled = musicSoundEnabled2
@@ -30092,7 +30655,7 @@ return {
 			textLabel2.Position = UDim2.new(0, 14, 0, 0)
 			textLabel2.RichText = true
 			textLabel2.Text =
-				'<font color="rgb(160,160,160)">E</font><font color="rgb(255,255,255)">VADE</font>  <font color="rgb(140,140,140)">Music</font>'
+				'<font color="rgb(160,160,160)">V</font><font color="rgb(255,255,255)">X7</font>  <font color="rgb(140,140,140)">Music</font>'
 			textLabel2.Font = Enum.Font.GothamBlack
 			textLabel2.TextSize = 16
 			textLabel2.TextXAlignment = Enum.TextXAlignment.Center
@@ -33924,7 +34487,7 @@ return {
 					if Config._inputReservedByPrompt(input) then
 						return
 					end
-					local tbl57, batAimbotToggled = {}, { "Normal", "Carry", "Lagger" }
+					local tbl57, batAimbotToggled = {}, { "Normal", "Lagger" }
 					for i, v45 in ipairs(batAimbotToggled) do
 						i = tbl12[v45]
 						if i then
@@ -35860,12 +36423,25 @@ Config._buildQuickGui = function()
 	local n22, n23 = viewportSize.X - (n18 * quickLayoutColumns + n20 * (quickLayoutColumns - 1) + n21 * 2) - 28
 	local tbl36 = {}
 	Config._quickButtonFrames = {}
+	-- the old CUSTOM CARRY quick button is now ANTI BAT: keep its saved position / hidden flag
+	if type(Config._savedQuickButtonPositions) == "table" and Config._savedQuickButtonPositions.customCarry then
+		if not Config._savedQuickButtonPositions.antibat then
+			Config._savedQuickButtonPositions.antibat = Config._savedQuickButtonPositions.customCarry
+		end
+		Config._savedQuickButtonPositions.customCarry = nil
+	end
+	if type(Config.hiddenQuickButtons) == "table" and Config.hiddenQuickButtons.customCarry ~= nil then
+		if Config.hiddenQuickButtons.antibat == nil then
+			Config.hiddenQuickButtons.antibat = Config.hiddenQuickButtons.customCarry
+		end
+		Config.hiddenQuickButtons.customCarry = nil
+	end
 	local tbl37 = {
 		{ key = "drop", text = "DROP\nBRAINROT" },
 		{ key = "autoPlay", text = "AUTO\nPLAY" },
 		{ key = "tpDown", text = "TP\nDOWN" },
 		{ key = "carry", text = "CARRY\nSPEED" },
-		{ key = "customCarry", text = "CUSTOM\nCARRY" },
+		{ key = "antibat", text = "ANTI\nBAT" },
 		{ key = "lagger", text = "LAGGER\nCARRY" },
 		{ key = "aimbot", text = "BAT\nAIMBOT" },
 		{ key = "batTp", text = "BAT\nTP" },
@@ -35913,9 +36489,6 @@ Config._buildQuickGui = function()
 			end
 			return Config.stealToggled
 		end
-		if arg == "customCarry" then
-			return Config.speedToggled and not Config.laggerEnabled
-		end
 		if arg == "lagger" then
 			return Config.laggerEnabled
 		end
@@ -35926,7 +36499,7 @@ Config._buildQuickGui = function()
 			return Config.laggerFuncEnabled
 		end
 		if arg == "antibat" then
-			return Config.antiBatToggled
+			return Config._abxHeadless ~= nil and Config._abxHeadless.isOn() or false
 		end
 		if arg == "instaReset" then
 			return Config.instaResetEnabled
@@ -35970,15 +36543,6 @@ Config._buildQuickGui = function()
 			fn46(false)
 		else
 			fn44("Lagger")
-			fn46(true)
-		end
-	end
-	local function fn48()
-		if Config.speedToggled and not Config.laggerEnabled then
-			fn44("Normal")
-			fn46(false)
-		else
-			fn44("Carry")
 			fn46(true)
 		end
 	end
@@ -36027,8 +36591,6 @@ Config._buildQuickGui = function()
 			end
 		elseif arg == "carry" then
 			fn45()
-		elseif arg == "customCarry" then
-			fn48()
 		elseif arg == "lagger" then
 			fn47()
 		elseif arg == "batTp" then
@@ -36053,7 +36615,9 @@ Config._buildQuickGui = function()
 				setLagger(Config.laggerFuncEnabled)
 			end
 		elseif arg == "antibat" then
-			pcall(toggleAntiBat)
+			if Config._abxHeadless then
+				pcall(Config._abxHeadless.toggle)
+			end
 		elseif arg == "instaReset" then
 			local irState = _irReset or Config._irState
 			if irState and irState.busy then
@@ -36606,16 +37170,14 @@ do
 				if not isOurImage(id) then
 					Config._btnPanelApplyImage(label, id)
 				end
-			elseif label.Image ~= "" then
-				label.Image = ""
-			end
+			end -- [BG FIX] no override id: keep the theme background image instead of blanking it
 		end
 		label:GetPropertyChangedSignal("Image"):Connect(function()
 			local id = overrideId()
 			if id ~= "" and isOurImage(id) then
 				return
 			end
-			if id == "" and label.Image == "" then
+			if id == "" then
 				return
 			end
 			task.defer(function()
@@ -36625,39 +37187,16 @@ do
 			end)
 		end)
 
-		local function applyBlackBase()
-			-- Transparent artwork in Background 3/4 sits on solid black, not the game world.
-			local id = overrideId()
-			local needsBlack = id == "122141292913955" or id == "110715642735965"
-			local transparency = needsBlack and 0 or 1
-			if label.BackgroundTransparency ~= transparency then
-				label.BackgroundTransparency = transparency
-			end
-			if needsBlack and label.BackgroundColor3 ~= Color3.fromRGB(0, 0, 0) then
-				label.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-			end
-		end
 		local function makeOpaque()
-			applyBlackBase()
-			-- keep background IMAGE fully visible; window itself stays clear so Adapt-style rows float on it
 			if label.ImageTransparency ~= 0 then
 				label.ImageTransparency = 0
 			end
-			-- main frame transparent so image shows through (rows provide their own dark pills)
-			if mainFrame.BackgroundTransparency < 0.85 then
-				mainFrame.BackgroundTransparency = 0.92
+			if mainFrame.BackgroundTransparency ~= 0 then
+				mainFrame.BackgroundTransparency = 0
 			end
 			local gradient = mainFrame:FindFirstChild("ModernMainGradient")
 			if gradient and gradient:IsA("UIGradient") then
-				gradient.Enabled = false
-			end
-			local body = mainFrame:FindFirstChild("UnifiedBody", true)
-			if not body then
-				local clip = mainFrame:FindFirstChild("ClipWrapper")
-				body = clip and clip:FindFirstChild("UnifiedBody", true)
-			end
-			if body and body:IsA("Frame") then
-				body.BackgroundTransparency = 1
+				gradient.Transparency = NumberSequence.new(0)
 			end
 		end
 		label:GetPropertyChangedSignal("ImageTransparency"):Connect(function()
@@ -36665,16 +37204,10 @@ do
 				task.defer(makeOpaque)
 			end
 		end)
-		local applyImageOverride = Config._applyMainBgOverride
-		function Config._applyMainBgOverride()
-			applyBlackBase()
-			applyImageOverride()
-		end
-		label:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
-			task.defer(applyBlackBase)
-		end)
-		label:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
-			task.defer(applyBlackBase)
+		mainFrame:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
+			if mainFrame.BackgroundTransparency ~= 0 then
+				task.defer(makeOpaque)
+			end
 		end)
 		makeOpaque()
 		Config._applyMainBgOverride()
@@ -36690,9 +37223,6 @@ do
 	end
 end
 Config._themeUIReady = true
-if Config._applyAccent then
-	pcall(Config._applyAccent)
-end
 if Config._applyVisualTheme then
 	pcall(Config._applyVisualTheme, n13)
 end
@@ -36951,7 +37481,7 @@ Config.carryToggled = Config.carryToggled or false
 -- Signal to any keysystem/loader that the hub finished bootstrapping.
 -- (Real core would set this after decrypting the LPH buffer.)
 
--- ===== FORCE ALL UI ROWS PURE BLACK (post-theme) =====
+-- ===== UI ROW LAYOUT PASS (text size + hidden outlines; colours come from the VX7 theme) =====
 do
 	local function paintBlack(gui)
 		if not gui then return end
@@ -36976,77 +37506,29 @@ do
 						d.TextSize = base - 1
 					end
 				end
-				-- force number/value boxes pure black
-				if name == "SpeedBoxWrap" or name == "NumberBoxWrap" or name:find("Input") or name:find("Value") or name:find("Field") then
-					if d:IsA("Frame") or d:IsA("TextBox") or d:IsA("TextButton") then
-						d.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-						if d:IsA("Frame") then
-							d.BackgroundTransparency = 0
-						end
-					end
-				end
-				if d:IsA("TextBox") then
-					d.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-					-- keep transparent so parent wrap shows; text stays white
-					if d.BackgroundTransparency < 1 then
-						d.BackgroundTransparency = 1
-					end
-					if d.TextColor3.R < 0.5 then
-						d.TextColor3 = Color3.fromRGB(255, 255, 255)
-					end
-				end
-				if d:IsA("Frame") or d:IsA("TextButton") or d:IsA("ImageButton") then
-					local c = d.BackgroundColor3
-					local r, g, b = c.R * 255, c.G * 255, c.B * 255
-					if r < 80 and g < 80 and b < 80 and (r > 0 or g > 0 or b > 0) then
-						d.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-					end
-				end
 				if d:IsA("UIStroke") then
 					local parent = d.Parent
 					local pname = parent and parent.Name or ""
-					-- keep Adapt-style row strokes
-					if d.Name == "EvadeAdaptRowStroke" or (parent and parent:GetAttribute("EvadeAdaptRow")) then
-						-- leave alone
-					else
-						local gp = parent and parent.Parent
-						if pname == "UnifiedBody" or pname == "AccordionGroup"
-							or (shrinkText and parent and parent:FindFirstChild("ClipWrapper")) then
-							d.Transparency = 1
-							d.Enabled = false
-						end
-						-- strip outlines from number boxes / minimize only
-						if pname == "SectionHeader" or pname == "SpeedBoxWrap"
-							or pname == "NumberBoxWrap"
-							or (parent and parent:IsA("TextButton") and parent:FindFirstChild("MinimizeDash")) then
-							d.Transparency = 1
-							d.Enabled = false
-						elseif not (pname == "SpeedCard" or pname == "ModernInputRow" or pname == "EvadeSettingsRow" or pname == "EvadeKeybindRow") then
-							local c = d.Color
-							local r, g, b = c.R * 255, c.G * 255, c.B * 255
-							if r < 100 and g < 100 and b < 100 then
-								d.Color = Color3.fromRGB(45, 45, 45)
-							end
-						end
+					-- remove the outline behind the options (body panel + option rows)
+					local gp = parent and parent.Parent
+					if pname == "UnifiedBody" or pname == "AccordionGroup"
+						or (gp and gp.Name == "AccordionGroup")
+						or (shrinkText and parent and parent:FindFirstChild("ClipWrapper"))
+						or (gp and gp:IsA("ScrollingFrame") and gp.Parent and gp.Parent.Parent
+							and gp.Parent.Parent:FindFirstChild("UnifiedBody")) then
+						d.Transparency = 1
+						d.Enabled = false
+					end
+					-- strip silver outlines from rows / number boxes / minimize
+					if pname == "SpeedCard" or pname == "SectionHeader" or pname == "SpeedBoxWrap"
+						or pname == "NumberBoxWrap" or pname == "ModernInputRow"
+						or (parent and parent:IsA("TextButton") and parent:FindFirstChild("MinimizeDash")) then
+						d.Transparency = 1
+						d.Enabled = false
 					end
 				end
-				if d:IsA("Frame") and (d.Name == "AccordionGroup" or d.Name == "SectionHeader" or d.Name == "SpeedBoxWrap" or d.Name == "NumberBoxWrap" or d.Name == "UnifiedBody" or d.Name == "ContentBg" or d.Name == "ContentClip") then
+				if d:IsA("Frame") and (d.Name == "AccordionGroup" or d.Name == "SpeedCard" or d.Name == "SectionHeader" or d.Name == "ModernInputRow" or d.Name == "SpeedBoxWrap" or d.Name == "NumberBoxWrap") then
 					d.BackgroundTransparency = 1
-				end
-				if d:IsA("Frame") and d:GetAttribute("EvadeBodyClear") then
-					d.BackgroundTransparency = 1
-				end
-				-- keep Adapt rows at 0.3 (do not force transparent)
-				if d:IsA("Frame") and d:GetAttribute("EvadeAdaptRow") then
-					if d.BackgroundTransparency > 0.35 or d.BackgroundTransparency < 0.15 then
-						d.BackgroundTransparency = 0.3
-					end
-					d.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-				end
-				if d:IsA("Frame") and d.Name == "MainWrapper" then
-					if d.BackgroundTransparency < 0.85 then
-						d.BackgroundTransparency = 0.92
-					end
 				end
 			end
 		end)
